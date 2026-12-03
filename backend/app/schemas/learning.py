@@ -58,6 +58,7 @@ class TaskOut(BaseModel):
     deliverables: str | None
     resources: str | None
     latest_submission: SubmissionOut | None
+    tailored_reason: str | None = None  # set when a mentor swapped this week for the student
 
 
 class SubmitIn(BaseModel):

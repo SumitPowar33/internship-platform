@@ -126,6 +126,7 @@ export type Submission = {
 export type TaskItem = {
   id: number; week_no: number; title: string; unlocked: boolean; brief: string | null
   deliverables: string | null; resources: string | null; latest_submission: Submission | null
+  tailored_reason?: string | null
 }
 export type Certificate = {
   code: string; student_name: string; track_title: string; months: number; program: string

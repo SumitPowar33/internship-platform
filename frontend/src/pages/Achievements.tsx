@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
+import type { Enrollment } from '../api'
 import { useApi } from '../useApi'
+import { SkillBars } from './MentorStudents'
 
 export type Achievements = {
   xp: number; level: number; level_xp: number; next_level_xp: number
@@ -60,6 +62,7 @@ export function AchievementsPage() {
       <p className="muted small" style={{ margin: 0 }}>Points are just for motivation. They never affect your mentor's score and cannot be exchanged for anything.</p>
       <AchievementsCard />
       <p className="small" style={{ margin: 0 }}>Longest streak: {data.longest_streak} days</p>
+      <MySkills />
       <h2 style={{ fontSize: 17 }}>Badges</h2>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
         {data.badges.map((b) => (
@@ -80,5 +83,18 @@ export function AchievementsPage() {
         </ul>
       )}
     </div>
+  )
+}
+
+function MySkills() {
+  const { data: enrollments } = useApi<Enrollment[]>('/enrollments/me')
+  const active = enrollments?.find((e) => e.status === 'active' || e.status === 'completed')
+  const { data } = useApi<{ skill: string; score: number | null; tasks: number; evidence: string[] }[]>(active ? `/me/skills/${active.id}` : null)
+  if (!data) return null
+  return (
+    <section className="card stack" style={{ gap: 8 }} aria-label="Skills">
+      <h2 style={{ fontSize: 17 }}>Skills from your reviewed work</h2>
+      <SkillBars skills={data} />
+    </section>
   )
 }

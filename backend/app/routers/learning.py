@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_current_user, require_role
-from app.models import Enrollment, Program, Submission, Task, Track, User
+from app.models import Enrollment, Program, Submission, Task, TaskSwap, Track, User
 from app.schemas.learning import (
     EnrollIn,
     EnrollmentOut,
@@ -96,17 +96,20 @@ def enrollment_tasks(enrollment_id: int, user: User = Depends(get_current_user),
         raise HTTPException(status.HTTP_409_CONFLICT, "Your program starts once payment is confirmed")
     program = db.get(Program, e.program_id)
     latest = _latest_submissions(db, e.id)
+    swaps = {s.task_id: s for s in db.scalars(select(TaskSwap).where(TaskSwap.enrollment_id == e.id))}
     out = []
     for t in db.scalars(select(Task).where(Task.program_id == program.id).order_by(Task.week_no)):
         open_ = is_unlocked(e, t.week_no, program.total_weeks)
         sub = latest.get(t.id)
+        swap = swaps.get(t.id)  # a mentor-approved version of this week for this student
         out.append(TaskOut(
             id=t.id,
             week_no=t.week_no,
-            title=t.title,
+            title=swap.title if swap else t.title,
             unlocked=open_,
-            brief=t.brief if open_ else None,
-            deliverables=t.deliverables if open_ else None,
+            brief=(swap.brief if swap else t.brief) if open_ else None,
+            deliverables=(swap.deliverables if swap else t.deliverables) if open_ else None,
+            tailored_reason=(swap.reason or "Tailored by your mentor") if swap else None,
             resources=t.resources if open_ else None,
             latest_submission=SubmissionOut.model_validate(sub) if sub else None,
         ))

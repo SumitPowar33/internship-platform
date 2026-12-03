@@ -62,6 +62,7 @@ export function MentorStudentDetail() {
       <h1>{data.student_name}</h1>
       <p className="muted" style={{ margin: 0 }}>{data.track_title} · week {data.current_week} of {data.total_weeks} · {lastSeen(data)}</p>
       {data.reason && <p className="alert info">{data.reason}</p>}
+      <AdaptivePanel enrollmentId={data.enrollment_id} />
       <ol className="card" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {data.weeks.map((w, i) => {
           const [label, cls] = WEEK_STATUS[w.status]
@@ -166,5 +167,93 @@ export function AdminMentorStats() {
         </div>
       ))}
     </div>
+  )
+}
+
+type Skill = { skill: string; score: number | null; tasks: number; evidence: string[] }
+type Swap = { week_no: number; task_id: number; title: string; brief: string; deliverables: string; reason: string; skill: string }
+type SkillsData = { skills: Skill[]; suggestion: { week_no: number; task_id: number; task_title: string; skill: string; reason: string } | null; swaps: Swap[] }
+
+export function SkillBars({ skills }: { skills: Skill[] }) {
+  const rated = skills.filter((s) => s.score !== null)
+  if (rated.length === 0) return <p className="small muted" style={{ margin: 0 }}>Skill scores appear after the first approved task.</p>
+  return (
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {rated.map((s) => (
+        <li key={s.skill} className="stack" style={{ gap: 3 }}>
+          <div className="row small" style={{ justifyContent: 'space-between' }}><span>{s.skill}</span><strong>{s.score}/10</strong></div>
+          <div className="progress" role="img" aria-label={`${s.skill}: ${s.score} out of 10 from ${s.tasks} task${s.tasks === 1 ? '' : 's'}`}>
+            <span style={{ width: `${(s.score ?? 0) * 10}%`, background: (s.score ?? 0) < 6.5 ? 'var(--warn)' : 'var(--accent)' }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Mentor: skills, a suggested tailored week (AI draft), and saved swaps. */
+export function AdaptivePanel({ enrollmentId }: { enrollmentId: number }) {
+  const { data, reload } = useApi<SkillsData>(`/mentor/students/${enrollmentId}/skills`)
+  const [draft, setDraft] = useState<Swap | null>(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!data) return null
+
+  const makeDraft = async () => {
+    if (!data.suggestion) return
+    setBusy(true); setMsg('')
+    try {
+      setDraft(await api<Swap>(`/mentor/students/${enrollmentId}/adapt`, { body: { week_no: data.suggestion.week_no, skill: data.suggestion.skill } }))
+    } catch (err) {
+      setMsg((err as ApiError).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const save = async () => {
+    if (!draft) return
+    setMsg('')
+    try {
+      const { title, brief, deliverables, reason, skill } = draft
+      await api(`/mentor/students/${enrollmentId}/swaps/${draft.week_no}`, { method: 'PUT', body: { title, brief, deliverables, reason, skill } })
+      setDraft(null); reload()
+    } catch (err) {
+      setMsg((err as ApiError).message)
+    }
+  }
+  const undo = async (week: number) => { await api(`/mentor/students/${enrollmentId}/swaps/${week}`, { method: 'DELETE' }); reload() }
+
+  return (
+    <section className="card stack" style={{ gap: 10 }} aria-label="Skills and tailored weeks">
+      <strong>Skills</strong>
+      <SkillBars skills={data.skills} />
+      {data.suggestion && !draft && (
+        <div className="alert info stack" style={{ gap: 6 }}>
+          <span className="small"><strong>Suggestion for week {data.suggestion.week_no}</strong> ({data.suggestion.task_title}): {data.suggestion.reason}</span>
+          <button className="btn" disabled={busy} onClick={makeDraft}>{busy ? 'Drafting…' : 'Draft a tailored version with AI'}</button>
+        </div>
+      )}
+      {draft && (
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="small muted">AI draft for week {draft.week_no}. Edit it, then save. Nothing changes for the student until you save.</span>
+          <label htmlFor="sw-title" className="small">Title</label>
+          <input id="sw-title" value={draft.title} maxLength={200} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+          <label htmlFor="sw-brief" className="small">Brief</label>
+          <textarea id="sw-brief" value={draft.brief} maxLength={4000} onChange={(e) => setDraft({ ...draft, brief: e.target.value })} />
+          <label htmlFor="sw-del" className="small">Hand in</label>
+          <input id="sw-del" value={draft.deliverables} maxLength={2000} onChange={(e) => setDraft({ ...draft, deliverables: e.target.value })} />
+          <label htmlFor="sw-reason" className="small">Note for the student</label>
+          <input id="sw-reason" value={draft.reason} maxLength={300} onChange={(e) => setDraft({ ...draft, reason: e.target.value })} />
+          <div className="row"><button className="btn primary" onClick={save}>Save for this student</button><button className="btn" onClick={() => setDraft(null)}>Discard</button></div>
+        </div>
+      )}
+      {data.swaps.map((s) => (
+        <div key={s.week_no} className="row" style={{ justifyContent: 'space-between' }}>
+          <span className="small">Week {s.week_no} tailored: {s.title}</span>
+          <button className="btn" style={{ minHeight: 40 }} onClick={() => undo(s.week_no)}>Undo</button>
+        </div>
+      ))}
+      {msg && <p className="alert" role="alert">{msg}</p>}
+    </section>
   )
 }

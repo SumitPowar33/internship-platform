@@ -564,3 +564,24 @@ class ProjectMap(TimestampMixin, Base):
     repo: Mapped[str] = mapped_column(String(200))
     commit_sha: Mapped[str] = mapped_column(String(40))
     model: Mapped[dict] = mapped_column(JSONB)
+
+
+class TaskSwap(TimestampMixin, Base):
+    """A mentor-approved alternative for one week of one student's program (adaptive tasks).
+
+    The submission still belongs to the original task, so progress, certificates and evidence
+    keep working; only the brief the student sees changes.
+    """
+
+    __tablename__ = "task_swaps"
+    __table_args__ = (UniqueConstraint("enrollment_id", "task_id", name="uq_task_swaps_enrollment_task"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id", ondelete="CASCADE"), index=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(200))
+    brief: Mapped[str] = mapped_column(Text)
+    deliverables: Mapped[str] = mapped_column(Text, default="", server_default="")
+    reason: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    skill: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

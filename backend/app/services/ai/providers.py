@@ -90,6 +90,17 @@ class MockLLM:
                 }
                 for i in range(count)
             ])
+        if "TASK: ADAPT_TASK" in system:
+            title = re.search(r"Title: (.+)", last)
+            skill = re.search(r'<source title="Weak skill">\s*(.+?)\s*</source>', last, re.S)
+            hand_in = re.search(r"Hand in: (.+)", last)
+            name, focus = (title.group(1).strip() if title else "This week's task"), (skill.group(1).strip() if skill else "the weak skill")
+            return json.dumps({
+                "title": f"{name} (focus: {focus})",
+                "brief": f"Build the same project, with extra practice in {focus.lower()}: add one more feature that uses it "
+                         f"and explain your choice in the README.",
+                "deliverables": (hand_in.group(1).strip() if hand_in else "GitHub link") + f"; a README section on {focus.lower()}",
+            })
         if "TASK: PORTFOLIO_QA" in system:
             q = re.search(r"Recruiter question:\s*(.+)", last, re.S)
             question = q.group(1).strip().lower() if q else ""

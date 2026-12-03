@@ -139,6 +139,7 @@ export function Learn() {
               {s ? <span className={STATUS[s.status].cls}>{STATUS[s.status].label}</span> : !t.unlocked && <span className="chip gray">Locked</span>}
             </div>
             <h2 style={{ fontSize: 18 }}>{t.title}</h2>
+            {t.tailored_reason && <p className="alert info small" style={{ margin: 0 }}>Tailored for you by your mentor: {t.tailored_reason}</p>}
             {t.brief && <p style={{ margin: 0 }}>{t.brief}</p>}
             {t.deliverables && <p className="small muted" style={{ margin: 0 }}><strong>Hand in:</strong> {t.deliverables}</p>}
             {s?.feedback && (
