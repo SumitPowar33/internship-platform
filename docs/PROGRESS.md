@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 82%
+**Estimated MVP completion:** 86%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -33,9 +33,9 @@
 - [x] 18. Gamification (F23, F24): XP, levels, daily streak (India time) and badges, all worked out from real activity (no stored points, nothing to buy or win, no XP leaderboard). Dashboard card + `/achievements`.
 - [x] 19. Public portfolio (F36): opt-in `/p/<handle>`; approved projects, scores, viva type, valid certificates; no email/DOB/guardian/feedback text; under-18s by first name only. Migration 0006.
 - [x] 20. Mentor student progress (F42) with early warning (no activity 5+ days, never started, changes not resubmitted); 1–5 ratings for tasks and resources (F62) with anonymous admin summary, lowest first (migration 0007); dark mode (F53) following the phone setting or a saved choice.
+- [x] 21. Community and live: doubt forum per track (upvotes, accepted answer by asker or mentor, staff hide, 20 posts/day, students shown as first name + initial) (F31); live class schedule with Meet/Zoom/Jitsi/Teams/Webex links only, join button 10 min before start, students notified (F29); installable app (manifest, icons, service worker) with free Web Push sent after commit, only to real browser push services (F27). Migration 0008. Push is off until `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` are set.
 
 ## Next (build in this order; each item with its tests)
-21. Community and live: doubt forum with upvotes, mentors can mark an answer (F31); live class schedule with join links (F29, links only, no video hosting); installable web app with push notifications (F27, Web Push with VAPID keys, free).
 
 25. Virtual company sprints (F65): squads of 4 in one GitHub repo (branch protection, PR template), AI product manager writes tickets from the week's task, rotating peer review counted in scores, mentor as tech lead.
 26. Grading fairness (F70): 5% of reviews silently double-reviewed; per-mentor leniency/harshness and turnaround stats for admins; mentor improvement score.
@@ -87,3 +87,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Live session: built 23 (own-your-code viva + AI-use statement) and 24 (signed evidence certificates), migration 0005, `cryptography` added. All tests green. Before staging: generate and back up `EVIDENCE_SIGNING_KEY` (losing it means new certificates get a new key id; old ones stay checkable only with the old key).
 - 2026-12-03 — Viva now covers every track (notebooks, DevOps files, project viva for non-code links). Evidence records `viva: code|project`.
 - 2026-12-03 (night) — Built 18 gamification, 19 public portfolio, 20 mentor progress + ratings + dark mode. Migrations 0006, 0007. All tests green.
+- 2026-12-03 (night) — Built 21 forum + live classes + push. Migration 0008.
