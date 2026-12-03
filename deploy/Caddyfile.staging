@@ -1,0 +1,37 @@
+# Staging web server. Caddy gets and renews the HTTPS certificate for SITE_ADDRESS automatically.
+# The web pages sit behind a password so only invited testers can use it, and search engines
+# are told not to index it. Public pages (verify, quizzes) open to everyone only in production.
+{$SITE_ADDRESS} {
+	encode gzip
+
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	# The password gate covers the web pages. The API is not gated: browsers cannot send the site password
+	# and the sign-in token in the same Authorization header, and every private API route needs sign-in anyway.
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		basic_auth {
+			{$STAGING_USER} {$STAGING_PASSWORD_HASH}
+		}
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		}
+	}
+}

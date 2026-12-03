@@ -8,3 +8,5 @@ htmlcov/
 node_modules/
 dist/
 *.log
+deploy/.env.staging
+deploy/backups/

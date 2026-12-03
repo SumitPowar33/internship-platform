@@ -63,3 +63,19 @@ jobs:
         run: |
           docker build -t internforge-api ./backend
           docker build -t internforge-web ./frontend
+
+      - name: Check staging files (no deploy)
+        run: |
+          cat > deploy/.env.staging <<'ENV'
+          SITE_ADDRESS=staging.example.com
+          STAGING_USER=tester
+          STAGING_PASSWORD_HASH=$$2a$$14$$ci-only-not-a-real-hash
+          POSTGRES_PASSWORD=ci-only-password
+          JWT_SECRET=ci-only-secret-that-is-long-enough-000000
+          ENV
+          docker compose --env-file deploy/.env.staging -f deploy/docker-compose.staging.yml config -q
+          docker run --rm -e SITE_ADDRESS=staging.example.com -e STAGING_USER=tester \
+            -e 'STAGING_PASSWORD_HASH=$2a$14$Zkx19XLiW6VYouLHR5NmfOFU0z2GTNmpkT/5qqR7hx4IjWJPDhjvG' \
+            -v "$PWD/deploy/Caddyfile.staging:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          rm deploy/.env.staging
