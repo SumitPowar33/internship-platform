@@ -4,6 +4,7 @@ import { api, ApiError, getToken, type Certificate, type Enrollment, type Resour
 import { useAuth } from '../auth'
 import { Icon } from '../components/Icon'
 import { useApi } from '../useApi'
+import { AchievementsCard } from './Achievements'
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Waiting for review', cls: 'chip gray' },
@@ -44,6 +45,7 @@ export function Dashboard() {
             <div className="progress" aria-hidden="true"><span style={{ width: `${(approved / active.total_weeks) * 100}%` }} /></div>
             <span className="small muted">{approved} of {active.total_weeks} tasks approved{active.mentor_name ? ` · Mentor: ${active.mentor_name}` : ''}</span>
           </section>
+          <AchievementsCard />
           {active.status === 'completed' ? (
             <Link to="/certificates" className="btn primary">Get your certificate</Link>
           ) : thisWeek && (

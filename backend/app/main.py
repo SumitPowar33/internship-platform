@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import admin, ai, auth, certificates, concepts, learning, mentor, notifications, quizzes, resources, tracks, viva
+from app.routers import (
+    achievements, admin, ai, auth, certificates, concepts, learning, mentor, notifications, quizzes, resources, tracks, viva,
+)
 
 settings = get_settings()
 
@@ -47,6 +49,7 @@ app.include_router(resources.router)
 app.include_router(notifications.router)
 app.include_router(concepts.router)
 app.include_router(viva.router)
+app.include_router(achievements.router)
 
 
 @app.get("/api/health")
