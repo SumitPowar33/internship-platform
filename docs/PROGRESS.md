@@ -1,21 +1,21 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 10%
+**Estimated MVP completion:** 30%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
 - [x] System design, API outline, data model, security model: `docs/02-system-design.md`
 - [x] Repo rules: `CLAUDE.md`
 - [x] Backend skeleton: config, DB session, health endpoint, first tests, `scripts/test-all.sh`
+- [x] 1. Models for all 16 tables + Alembic migration `0001` (pgvector, `EMBEDDING_DIM`); test that models match migrations.
+- [x] 2. Auth: register (13+ only, guardian email + consent under 18, adults' guardian data dropped), argon2id login, JWT (role read from DB, not token), 5-failures/15-min login limit, `/auth/me`, `require_role`, CSP/HSTS/security headers, CORS.
+- [x] 3. Seed (`python -m app.seed`, idempotent): 7 tracks, 14 programs, 252 tasks, 143 questions, free launch quiz, demo users only in dev/test (`DEMO_PASSWORD`).
+- [x] 4. Tracks API (`/api/tracks`, `/api/tracks/{slug}` with 24-week curriculum) + skill test (10 random approved questions, no answers sent, 30-min limit, reuse open attempt, level placement wording).
+- [x] 5. Enrolments (`pending_payment` → admin activate, `ManualPaymentProvider`), one open enrolment per track, weekly unlocking (`unlock_all` for testing), https-only submissions, one pending at a time, resubmit after changes requested.
+- [x] 6. Mentor queue (assigned students only; admin sees all), review (0–10, feedback ≥10 chars, approved/changes_requested), audit log, enrolment auto-completes when every task is approved, admin assigns mentor.
 
 ## Next (build in this order; each item with its tests)
-1. Backend models for all tables in docs/02 section 4 + first Alembic migration (pgvector extension, `EMBEDDING_DIM` from settings).
-2. Auth: register (age rules, guardian consent), login (argon2id, JWT, login rate limit), `/auth/me`, `require_role` dependency, security-headers middleware, CORS.
-3. Seed script `python -m app.seed`: 7 tracks (Full Stack Web, Python, Data Science & ML, DevOps & Cloud, Generative AI & LLM Apps, Cybersecurity Fundamentals, Data Analytics & SQL), 3- and 6-month programs (₹499/₹999), 12/24 weekly tasks each, 20+ test questions per track, admin + mentor + student demo users (dev only), one free quiz.
-4. Tracks API + free skill test (start → 10 random questions without answers → submit → score + level).
-5. Enrolments (pending_payment → active via admin; `PaymentProvider` interface with `manual` provider), weekly task unlocking, submissions (https links only), resubmission flow.
-6. Mentor: review queue (assigned students only), review (score 0–10, feedback, approve / changes requested), audit log.
 7. AI layer: provider interface (mock, ollama, anthropic, openai via httpx), embeddings (mock deterministic, ollama, openai), knowledge docs → chunks → pgvector, RAG mentor chat with sources, daily limit, prompt-injection guard, mentor "Draft feedback with AI", admin "Generate question drafts".
 8. Certificates: eligibility, unique code, PDF with QR (reportlab + qrcode), public verify endpoint, revoke, "Share to LinkedIn" link (F38).
 9. Quizzes: free entry, one attempt, leaderboard (score desc, time asc), prize text; live leaderboard pushed to open pages in real time over Server-Sent Events (F14).
@@ -43,6 +43,11 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 ## Blocked
 - Nothing yet.
 
+## Notes for later sessions
+- Login rate limiter is in memory (one API process). Move it to the database or Redis before running several processes.
+- Postgres in the cloud workspace sometimes stops between commands: run `sudo pg_ctlcluster 16 main start` if tests fail with "connection refused".
+- Backend coverage gate is 95% (raised from 80% on 3 Dec 2026).
+
 ## Decisions taken for Sumit (reversible)
 - Stack: React + Vite + TS / FastAPI / PostgreSQL + pgvector (Sumit chose this, 20 Nov 2026).
 - AI: pluggable provider, `mock` by default (Sumit chose this, 20 Nov 2026).
@@ -60,3 +65,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Repo created on GitHub; starting files pushed to `dev`. Tests: PASS.
 - 2026-12-03 — Brand name set to InternForge. Tests: PASS.
 - 2026-12-03 — Feature plan: 41 features chosen; added resources library, real-time notifications, live leaderboard, Concept Lab (3D/AR), gamification, portfolio, community items to Next. Tests: PASS.
+- 2026-12-03 — Built items 1–6 (models + migration, auth, seed, tracks + skill test, enrolment + tasks + submissions, mentor review). Tests: 150 passed, coverage 99%. Next: item 7 (AI layer).
