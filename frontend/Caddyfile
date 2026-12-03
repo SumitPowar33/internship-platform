@@ -1,0 +1,24 @@
+# Local / container web server. Staging and production add a real domain and HTTPS later
+# (ask Sumit before deploying anything).
+:80 {
+	encode gzip
+
+	# The API (FastAPI) sets its own security headers.
+	handle /api/* {
+		reverse_proxy api:8000 {
+			flush_interval -1  # stream Server-Sent Events (live leaderboard, notifications) without buffering
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy strict-origin-when-cross-origin
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		}
+	}
+}

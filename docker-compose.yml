@@ -1,0 +1,40 @@
+# Local stack: database (PostgreSQL 16 + pgvector), API and web app.
+#   cp .env.example .env      # then edit values
+#   docker compose up --build
+#   docker compose exec api python -m app.seed   # first time: starter content (+ demo users in dev)
+# Open http://localhost:8080
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: intern
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-intern_dev_pw}
+      POSTGRES_DB: internship
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intern -d internship"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://intern:${POSTGRES_PASSWORD:-intern_dev_pw}@db:5432/internship
+      CORS_ORIGINS: http://localhost:8080
+      PUBLIC_BASE_URL: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
