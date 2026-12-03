@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import ai, auth, learning, mentor, tracks
+from app.routers import ai, auth, certificates, learning, mentor, tracks
 
 settings = get_settings()
 
@@ -40,6 +40,7 @@ app.include_router(tracks.router)
 app.include_router(learning.router)
 app.include_router(mentor.router)
 app.include_router(ai.router)
+app.include_router(certificates.router)
 
 
 @app.get("/api/health")
