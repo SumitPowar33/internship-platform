@@ -75,6 +75,7 @@ class Summary:
     last_7_days: list[bool]
     badges: list[dict]
     recent: list[Event] = field(default_factory=list)
+    last_active: date | None = None
 
 
 def _day(dt: datetime) -> date:
@@ -201,4 +202,5 @@ def summary(db: Session, user_id: int, now: datetime | None = None) -> Summary:
         last_7_days=[today - timedelta(days=i) in days for i in range(6, -1, -1)],
         badges=badges,
         recent=events[:10],
+        last_active=max(days) if days else None,
     )

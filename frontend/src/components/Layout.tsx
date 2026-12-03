@@ -2,6 +2,7 @@ import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { Icon, Logo } from './Icon'
 import { NotificationBell } from './NotificationBell'
+import { ThemeToggle } from './ThemeToggle'
 
 type NavItem = { to: string; label: string; icon: string }
 
@@ -16,6 +17,7 @@ function navFor(role: string | undefined): NavItem[] {
   if (role === 'mentor')
     return [
       { to: '/mentor/queue', label: 'Reviews', icon: 'queue' },
+      { to: '/mentor/students', label: 'Students', icon: 'grid' },
       { to: '/staff/resources', label: 'Resources', icon: 'book' },
       { to: '/quizzes', label: 'Quizzes', icon: 'trophy' },
     ]
@@ -48,6 +50,7 @@ export function Layout() {
           {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>)}
         </nav>
         <div className="row">
+          <ThemeToggle />
           {user ? (
             <>
               <NotificationBell />

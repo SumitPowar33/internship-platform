@@ -11,6 +11,7 @@ import { Admin, MentorQueue } from './pages/Staff'
 import { VivaPage } from './pages/Viva'
 import { AchievementsPage } from './pages/Achievements'
 import { PortfolioSettings, PublicPortfolio } from './pages/Portfolio'
+import { AdminRatings, MentorStudentDetail, MentorStudents } from './pages/MentorStudents'
 import { Certificates, Dashboard, Learn, MentorChat, Resources } from './pages/Student'
 
 export default function App() {
@@ -38,6 +39,9 @@ export default function App() {
         <Route path="/portfolio" element={<RequireAuth roles={['student']}><PortfolioSettings /></RequireAuth>} />
         <Route path="/achievements" element={<RequireAuth roles={['student']}><AchievementsPage /></RequireAuth>} />
         <Route path="/viva/:submissionId" element={<RequireAuth roles={['student']}><VivaPage /></RequireAuth>} />
+        <Route path="/mentor/students" element={<RequireAuth roles={['mentor', 'admin']}><MentorStudents /></RequireAuth>} />
+        <Route path="/mentor/students/:enrollmentId" element={<RequireAuth roles={['mentor', 'admin']}><MentorStudentDetail /></RequireAuth>} />
+        <Route path="/admin/ratings" element={<RequireAuth roles={['admin']}><AdminRatings /></RequireAuth>} />
         <Route path="/mentor/queue" element={<RequireAuth roles={['mentor', 'admin']}><MentorQueue /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
         <Route path="/admin/enrollments" element={<RequireAuth roles={['admin']}><AdminEnrollments /></RequireAuth>} />

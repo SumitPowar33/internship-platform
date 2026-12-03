@@ -8,7 +8,7 @@ import { useApi } from '../useApi'
 export function AdminNav() {
   const links: [string, string][] = [
     ['/admin', 'Overview'], ['/admin/enrollments', 'Enrolments'], ['/admin/users', 'Users'],
-    ['/admin/content', 'Content'], ['/admin/quizzes', 'Quizzes'], ['/staff/resources', 'Resources'],
+    ['/admin/content', 'Content'], ['/admin/quizzes', 'Quizzes'], ['/staff/resources', 'Resources'], ['/admin/ratings', 'Ratings'],
   ]
   return (
     <nav aria-label="Admin" className="row" style={{ gap: 6 }}>

@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { Icon } from '../components/Icon'
 import { useApi } from '../useApi'
 import { AchievementsCard } from './Achievements'
+import { Stars, useMyRatings } from '../components/Stars'
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Waiting for review', cls: 'chip gray' },
@@ -115,6 +116,7 @@ function SubmitForm({ task, onDone }: { task: TaskItem; onDone: () => void }) {
 export function Learn() {
   const { enrollmentId = '' } = useParams()
   const { data: tasks, error, reload } = useApi<TaskItem[]>(`/enrollments/${enrollmentId}/tasks`)
+  const [rated, setRated] = useMyRatings('task')
   if (error) return <p className="alert">{error.message}</p>
   if (!tasks) return <p className="muted">Loading…</p>
   return (
@@ -139,6 +141,10 @@ export function Learn() {
               <Link className="btn" to={`/viva/${s.id}`}>Explain your work (15 min)</Link>
             )}
             {canSubmit && <SubmitForm task={t} onDone={reload} />}
+            {t.unlocked && (
+              <Stars kind="task" id={t.id} value={rated[t.id]} label="How useful was this task?"
+                onRated={(n) => setRated((m) => ({ ...m, [t.id]: n }))} />
+            )}
           </section>
         )
       })}
@@ -159,6 +165,7 @@ export function Resources() {
   const track = slug || started[0]?.track_slug || ''
   const params = useMemo(() => new URLSearchParams({ track_slug: track, ...(kind && { kind }), ...(q && { q }) }).toString(), [track, kind, q])
   const { data, error, setData } = useApi<ResourceList>(track ? `/resources?${params}` : null)
+  const [rated, setRated] = useMyRatings('resource', started.length > 0)
 
   const toggle = async (r: Resource) => {
     await api(`/resources/${r.id}/done`, { method: r.done ? 'DELETE' : 'PUT' })
@@ -192,7 +199,11 @@ export function Resources() {
             <a href={r.url} target="_blank" rel="noopener noreferrer"><strong>{r.title}</strong></a>
             <div className="small muted">{KIND_LABEL[r.kind]}{r.week_no ? ` · Week ${r.week_no}` : ''}{r.minutes ? ` · ${r.minutes} min` : ''}{r.pages ? ` · ${r.pages} pages` : ''}</div>
           </div>
-          <label className="check small"><input type="checkbox" checked={r.done} onChange={() => toggle(r)} />Done</label>
+          <div className="stack" style={{ gap: 4, alignItems: 'flex-end' }}>
+            <label className="check small"><input type="checkbox" checked={r.done} onChange={() => toggle(r)} />Done</label>
+            <Stars kind="resource" id={r.id} value={rated[r.id]} label={`Rate ${r.title}`} compact
+              onRated={(n) => setRated((m) => ({ ...m, [r.id]: n }))} />
+          </div>
         </div>
       ))}
       {data && data.items.length === 0 && <p className="muted">No resources here yet.</p>}

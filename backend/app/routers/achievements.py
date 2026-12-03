@@ -43,4 +43,5 @@ class AchievementsOut(BaseModel):
 @router.get("/achievements", response_model=AchievementsOut)
 def my_achievements(user: User = Depends(require_role("student")), db: Session = Depends(get_db)):
     s = summary(db, user.id)
-    return AchievementsOut(**{**s.__dict__, "recent": [e.__dict__ for e in s.recent]})
+    fields = {k: v for k, v in s.__dict__.items() if k != "last_active"}
+    return AchievementsOut(**{**fields, "recent": [e.__dict__ for e in s.recent]})

@@ -394,3 +394,24 @@ class Viva(Base):
     ai_feedback: Mapped[str] = mapped_column(Text, default="", server_default="")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+RATING_KINDS = ("task", "resource")
+
+
+class Rating(TimestampMixin, Base):
+    """A student's 1-5 rating of a weekly task or a resource (one per student per item)."""
+
+    __tablename__ = "ratings"
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", "target_id", name="uq_ratings_user_target"),
+        CheckConstraint(_in("kind", RATING_KINDS), name="ck_ratings_kind"),
+        CheckConstraint("stars BETWEEN 1 AND 5", name="ck_ratings_stars"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    target_id: Mapped[int] = mapped_column(Integer, index=True)
+    stars: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(String(300), default="", server_default="")
