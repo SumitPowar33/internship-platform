@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 55%
+**Estimated MVP completion:** 65%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -20,12 +20,13 @@
 - [x] 10. Admin API: stats (revenue = price of active + completed), users (create mentor/admin, deactivate, no self-lockout), enrolments list/cancel, tracks (new ones hidden), programs, tasks (no delete once submitted), questions (text immutable; retire to draft), quizzes (no fee field, tz-aware times). Test checks every `/api/admin` route is admin-only.
 - [x] 11. Resources library (migration `0002`): `/api/resources` for students of started tracks up to their current week (staff see all), filters (week, kind), search, done marks (PUT/DELETE `/done`), mentors/admins add/edit/remove links (https only, soft delete); each resource is copied into the AI knowledge base and kept in sync.
 - [x] 12. Notifications (migration `0003`): program started, week unlocked (created lazily, deduped, skipped when `unlock_all`), feedback received / changes requested, certificate ready, new published quiz (all students, once); list + unread count, mark read / read all; SSE `/api/notifications/stream` with the Bearer header (web app must use fetch streaming, not EventSource).
+- [x] 13. Web app (`frontend/`, React 19 + Vite + TypeScript + React Router): design tokens from the approved screens, phone tab bar / desktop top nav per role, live notification bell (fetch-streamed SSE), pages: home, tracks, track (join), sign-up (guardian fields under 18, under-13 blocked), log in (safe `next`), skill test, dashboard, weekly tasks + submit + feedback, resources (filters, search, done), AI mentor chat (sources, messages left), certificates (claim, PDF, LinkedIn), public verify, quizzes + live leaderboard, mentor review queue (AI draft), admin (stats, confirm payments). 18 Vitest tests. Admin content screens are item 13b.
+- [x] 14. DevOps: `backend/Dockerfile` (non-root, healthcheck, migrates on start), `frontend/Dockerfile` + `Caddyfile` (static + `/api` proxy with SSE flushing, CSP), `docker-compose.yml` (pgvector/pgvector:pg16), GitHub Actions `ci.yml` (lint, all tests, pip-audit, npm audit, Docker builds), README run guide. First CI run green.
+- [x] 15. Security pass: test that all 49 private endpoints return 401 without a token, admin-only matrix (item 10), sign-up limit 10/hour per IP, 1 MB request cap at the proxy, security headers on error responses, pip-audit and npm audit clean (3 Dec 2026).
+- [x] 16. Docs: `docs/03-ui-design.md`, `docs/04-ai-design.md`, `docs/05-marketing-plan.md`.
 
 ## Next (build in this order; each item with its tests)
-13. Frontend (React + Vite + TS), following the screen designs listed below: design tokens, layout, landing, tracks, register/login, skill test, student dashboard, task + submit, resources library, AI mentor chat, notifications bell, certificates, public verify page, quizzes + live leaderboard, mentor queue + review, admin pages. Mobile-first (360 px), keyboard + screen-reader friendly (F54, F55). Frontend tests.
-14. DevOps: Dockerfiles, `docker-compose.yml` (pgvector/pgvector:pg16, api, web), GitHub Actions CI (lint + tests), `.env.example`, README run instructions.
-15. Security pass: dependency audit (pip-audit, npm audit), access-control test matrix, rate limits, CSP.
-16. Docs: `docs/03-ui-design.md` (design system + screens), `docs/04-ai-design.md` (RAG), `docs/05-marketing-plan.md` (sales & marketing).
+13b. Admin screens in the web app for what the admin API already does: users (create mentor/admin, deactivate), enrolments (cancel, assign mentor), tracks/programs/tasks editor, question bank (approve AI drafts), quiz builder, knowledge upload, resources editor for mentors. Frontend tests for each.
 17. Concept Lab (F18, F19, F21): `concepts` table (track, title, steps JSON with title/text/hotspot, glTF model URL, ar/vr flags); concept list + 3D viewer using Google `<model-viewer>` (free, open source) with step-by-step hotspots; "View in AR" through model-viewer's AR (Android Scene Viewer / WebXR, iOS Quick Look with a .usdz); first concepts: "How login with JWT works" and "How RAG answers your question". Models are simple, self-made glTF files in `frontend/public/models/` (no paid 3D assets). VR headset mode is later (F20).
 18. Gamification (F23, F24): XP for approved tasks, quizzes and resources done; daily streak; skill badges; shown on dashboard. No money or prizes tied to streaks.
 19. Public project portfolio page (F36): `/p/<handle>` lists the student's approved projects with mentor scores and certificate links; off by default, student turns it on; no email, DOB or guardian data shown.
@@ -69,3 +70,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Built items 1–6 (models + migration, auth, seed, tracks + skill test, enrolment + tasks + submissions, mentor review). Tests: 150 passed, coverage 99%. Next: item 7 (AI layer).
 - 2026-12-03 — Built items 7–10 (AI layer, certificates, quizzes + live leaderboard, admin API). Tests: 292 passed, coverage 99%. Next: item 11 (resources library).
 - 2026-12-03 — Built items 11–12 (resources library, real-time notifications). Fixed a flaky quiz test (one red commit was pushed and fixed minutes later). Tests: 326 passed, coverage 99%. Next: item 13 (frontend).
+- 2026-12-03 — Phase 1 built in a live session with Sumit: items 13–16 (web app, Docker + CI, security pass, docs). Tests: backend 381 passed (coverage 99%), frontend 18 passed; CI green. Next: 13b (admin screens), then 17 (Concept Lab).
