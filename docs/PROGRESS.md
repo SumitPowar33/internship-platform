@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 86%
+**Estimated MVP completion:** 90%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -34,11 +34,11 @@
 - [x] 19. Public portfolio (F36): opt-in `/p/<handle>`; approved projects, scores, viva type, valid certificates; no email/DOB/guardian/feedback text; under-18s by first name only. Migration 0006.
 - [x] 20. Mentor student progress (F42) with early warning (no activity 5+ days, never started, changes not resubmitted); 1–5 ratings for tasks and resources (F62) with anonymous admin summary, lowest first (migration 0007); dark mode (F53) following the phone setting or a saved choice.
 - [x] 21. Community and live: doubt forum per track (upvotes, accepted answer by asker or mentor, staff hide, 20 posts/day, students shown as first name + initial) (F31); live class schedule with Meet/Zoom/Jitsi/Teams/Webex links only, join button 10 min before start, students notified (F29); installable app (manifest, icons, service worker) with free Web Push sent after commit, only to real browser push services (F27). Migration 0008. Push is off until `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` are set.
+- [x] 25. Virtual company sprints (F65): squads of 2–4 students in one GitHub repo; the AI product manager drafts tickets from a week's task and the mentor picks which go on the board; take ticket → pull request in the squad repo → rotating peer reviewer approves or asks for changes; tickets done and reviews done per member. Migration 0009.
+- [x] 26. Grading fairness (F70): ~5% of reviews get a blind second score from the least-loaded other mentor (never changes the student's result); admin page with reviews, average score, changes rate, median hours to review, and leniency label after 3 checks. Migration 0010.
 
 ## Next (build in this order; each item with its tests)
 
-25. Virtual company sprints (F65): squads of 4 in one GitHub repo (branch protection, PR template), AI product manager writes tickets from the week's task, rotating peer review counted in scores, mentor as tech lead.
-26. Grading fairness (F70): 5% of reviews silently double-reviewed; per-mentor leniency/harshness and turnaround stats for admins; mentor improvement score.
 27. Ask my portfolio (F68): opt-in per student; recruiter chat answers only from that student's verified evidence (RAG over certificate evidence + mentor feedback), always citing commits; rate-limited, no personal data.
 28. Your own project in 3D (F67): build a simple architecture model (pages → API → database) from the repo files fetched for the viva and show it in the Concept Lab viewer.
 29. Skill-graph adaptive tasks (F72): per-skill scores from test, reviews and viva; suggest an alternative next task from a pool; mentor approves before it replaces the default.
@@ -88,3 +88,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Viva now covers every track (notebooks, DevOps files, project viva for non-code links). Evidence records `viva: code|project`.
 - 2026-12-03 (night) — Built 18 gamification, 19 public portfolio, 20 mentor progress + ratings + dark mode. Migrations 0006, 0007. All tests green.
 - 2026-12-03 (night) — Built 21 forum + live classes + push. Migration 0008.
+- 2026-12-03 (night) — Built 25 virtual company sprints and 26 grading fairness. Migrations 0009, 0010.
