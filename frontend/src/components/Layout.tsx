@@ -43,7 +43,7 @@ export function Layout() {
       <header className="topbar">
         <Link to="/" className="brand"><Logo />InternForge</Link>
         <nav className="topnav" aria-label="Main">
-          {nav.map((n) => <NavLink key={n.to} to={n.to} end>{n.label}</NavLink>)}
+          {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>)}
         </nav>
         <div className="row">
           {user ? (
@@ -61,7 +61,7 @@ export function Layout() {
       </main>
       <nav className="tabbar" aria-label="Main">
         {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end>
+          <NavLink key={n.to} to={n.to} end={n.to === '/'}>
             <Icon name={n.icon} />
             {n.label}
           </NavLink>
