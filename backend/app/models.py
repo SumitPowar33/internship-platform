@@ -1,0 +1,270 @@
+"""Database models. Schema changes go through Alembic migrations (backend/alembic)."""
+
+from datetime import date, datetime
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.config import get_settings
+from app.db import Base
+
+EMBEDDING_DIM = get_settings().embedding_dim
+
+ROLES = ("student", "mentor", "admin")
+ENROLLMENT_STATUSES = ("pending_payment", "active", "completed", "cancelled")
+SUBMISSION_STATUSES = ("pending", "approved", "changes_requested")
+QUESTION_STATUSES = ("draft", "approved")
+LEVELS = ("beginner", "intermediate", "advanced")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class TimestampMixin:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class User(TimestampMixin, Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint(_in("role", ROLES), name="ck_users_role"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default="student", server_default="student")
+    dob: Mapped[date | None] = mapped_column(Date)
+    guardian_email: Mapped[str | None] = mapped_column(String(254))
+    guardian_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+
+class Track(Base):
+    __tablename__ = "tracks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    summary: Mapped[str] = mapped_column(Text, default="", server_default="")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+
+    programs: Mapped[list["Program"]] = relationship(back_populates="track", order_by="Program.months")
+
+
+class Program(Base):
+    __tablename__ = "programs"
+    __table_args__ = (
+        UniqueConstraint("track_id", "months", name="uq_programs_track_months"),
+        CheckConstraint("months IN (3, 6)", name="ck_programs_months"),
+        CheckConstraint("price_inr >= 0", name="ck_programs_price"),
+        CheckConstraint("total_weeks > 0", name="ck_programs_weeks"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    months: Mapped[int] = mapped_column(Integer)
+    price_inr: Mapped[int] = mapped_column(Integer)
+    total_weeks: Mapped[int] = mapped_column(Integer)
+
+    track: Mapped[Track] = relationship(back_populates="programs")
+    tasks: Mapped[list["Task"]] = relationship(back_populates="program", order_by="Task.week_no")
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+    __table_args__ = (
+        UniqueConstraint("program_id", "week_no", name="uq_tasks_program_week"),
+        CheckConstraint("week_no > 0", name="ck_tasks_week"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    program_id: Mapped[int] = mapped_column(ForeignKey("programs.id", ondelete="CASCADE"), index=True)
+    week_no: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    brief: Mapped[str] = mapped_column(Text)
+    deliverables: Mapped[str] = mapped_column(Text, default="", server_default="")
+    resources: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+    program: Mapped[Program] = relationship(back_populates="tasks")
+
+
+class TestQuestion(Base):
+    __tablename__ = "test_questions"
+    __table_args__ = (
+        CheckConstraint(_in("status", QUESTION_STATUSES), name="ck_test_questions_status"),
+        CheckConstraint("correct_index >= 0", name="ck_test_questions_correct"),
+        CheckConstraint("difficulty BETWEEN 1 AND 3", name="ck_test_questions_difficulty"),
+    )
+    __test__ = False  # not a pytest class
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    options: Mapped[list[str]] = mapped_column(JSONB)
+    correct_index: Mapped[int] = mapped_column(Integer)
+    difficulty: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    status: Mapped[str] = mapped_column(String(16), default="approved", server_default="approved")
+
+
+class TestAttempt(Base):
+    __tablename__ = "test_attempts"
+    __table_args__ = (
+        CheckConstraint(f"level IS NULL OR {_in('level', LEVELS)}", name="ck_test_attempts_level"),
+    )
+    __test__ = False
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    question_ids: Mapped[list[int]] = mapped_column(JSONB)
+    answers: Mapped[list[int] | None] = mapped_column(JSONB)
+    score: Mapped[int | None] = mapped_column(Integer)
+    level: Mapped[str | None] = mapped_column(String(16))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Enrollment(TimestampMixin, Base):
+    __tablename__ = "enrollments"
+    __table_args__ = (
+        CheckConstraint(_in("status", ENROLLMENT_STATUSES), name="ck_enrollments_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    program_id: Mapped[int] = mapped_column(ForeignKey("programs.id", ondelete="RESTRICT"), index=True)
+    mentor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending_payment", server_default="pending_payment")
+    start_date: Mapped[date | None] = mapped_column(Date)
+    unlock_all: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+    program: Mapped[Program] = relationship()
+
+
+class Submission(TimestampMixin, Base):
+    __tablename__ = "submissions"
+    __table_args__ = (
+        CheckConstraint(_in("status", SUBMISSION_STATUSES), name="ck_submissions_status"),
+        CheckConstraint("score IS NULL OR score BETWEEN 0 AND 10", name="ck_submissions_score"),
+        CheckConstraint("url LIKE 'https://%'", name="ck_submissions_https"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id", ondelete="CASCADE"), index=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
+    url: Mapped[str] = mapped_column(String(500))
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending", index=True)
+    score: Mapped[int | None] = mapped_column(Integer)
+    feedback: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Certificate(Base):
+    __tablename__ = "certificates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    enrollment_id: Mapped[int] = mapped_column(
+        ForeignKey("enrollments.id", ondelete="CASCADE"), unique=True
+    )
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class KnowledgeDoc(TimestampMixin, Base):
+    __tablename__ = "knowledge_docs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    source: Mapped[str] = mapped_column(String(500), default="", server_default="")
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+    __table_args__ = (UniqueConstraint("doc_id", "chunk_index", name="uq_chunks_doc_index"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doc_id: Mapped[int] = mapped_column(ForeignKey("knowledge_docs.id", ondelete="CASCADE"), index=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    chunk_index: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
+
+
+class Quiz(Base):
+    __tablename__ = "quizzes"
+    __table_args__ = (CheckConstraint("ends_at > starts_at", name="ck_quizzes_window"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    prize_text: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    is_published: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # No price/fee column on purpose: quizzes are always free to enter (Online Gaming Act 2025).
+
+
+class QuizQuestion(Base):
+    __tablename__ = "quiz_questions"
+    __table_args__ = (CheckConstraint("correct_index >= 0", name="ck_quiz_questions_correct"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    options: Mapped[list[str]] = mapped_column(JSONB)
+    correct_index: Mapped[int] = mapped_column(Integer)
+
+
+class QuizAttempt(TimestampMixin, Base):
+    __tablename__ = "quiz_attempts"
+    __table_args__ = (
+        UniqueConstraint("quiz_id", "user_id", name="uq_quiz_attempts_one_per_user"),
+        CheckConstraint("time_taken_ms >= 0", name="ck_quiz_attempts_time"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quiz_id: Mapped[int] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    answers: Mapped[list[int]] = mapped_column(JSONB)
+    score: Mapped[int] = mapped_column(Integer)
+    time_taken_ms: Mapped[int] = mapped_column(Integer)
+
+
+class AIMessage(TimestampMixin, Base):
+    __tablename__ = "ai_messages"
+    __table_args__ = (CheckConstraint("role IN ('user', 'assistant')", name="ck_ai_messages_role"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(Text)
+
+
+class AuditLog(TimestampMixin, Base):
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    action: Mapped[str] = mapped_column(String(80))
+    entity: Mapped[str] = mapped_column(String(80))
+    entity_id: Mapped[int | None] = mapped_column(Integer)
