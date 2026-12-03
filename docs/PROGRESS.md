@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 95%
+**Estimated MVP completion:** 96% (the rest needs company registration, payments and staging approval)
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -39,14 +39,16 @@
 - [x] 27. Ask my portfolio (F68): opt-in (needs public portfolio); visitors ask, the AI answers only from mentor-reviewed weeks and certificates with [P1] citations to projects and commits; personal questions refused; invalid citations dropped; 10 questions/hour per visitor, 200/day per portfolio. Migration 0011.
 - [x] 28. Your own project in 3D (F67): rule-based architecture layers (UI, API, logic, data, notebooks, tests, build/deploy) from the repo's file list (no file contents, no AI), cached 10 min per submission, 3D stack with turn and flat view; students, their mentor and admins. Migration 0012.
 - [x] 29. Adaptive tasks (F72): keyword skill tags per task; skill scores from mentor scores, change requests and viva AI hints; suggestion for the next unsubmitted week; AI drafts a tailored version that the mentor edits and saves (or undoes); student sees "Tailored for you" and skill bars. Submissions stay on the original task. Migration 0013.
+- [x] F60 Download my data + delete account (DPDP): `/account`; JSON export of the user's own records (never correct answers or other people's data); deletion needs password + "DELETE"; admins cannot self-delete; audit rows kept without the person.
 
 ## Next (build in this order; each item with its tests)
+Nothing left in the MVP build plan. Candidates designed on the canvas (3 Dec), waiting for Sumit to pick: repo health check, parent view, exam pause, job post match, office-hours booking, revision cards, daily standup.
 
 
 ### After launch (needs Sumit: company registration, paid services or legal text)
 - Review-time guarantee (F69): automatic partial refund via Razorpay if no review in 72 h, public stats page.
 - Break-and-fix incident labs (F66): isolated sandbox per student (paid servers), injected faults, timed debugging.
-Razorpay payments (F47), GST invoices (F49), download my data + delete account (F60, can be built earlier if time allows), coupons/referrals (F48), refund flow (F50), Google/OTP login (F3), Hindi + Marathi (F52), plagiarism check (F56), and the "Later" items in the feature checklist.
+Razorpay payments (F47), GST invoices (F49), coupons/referrals (F48), refund flow (F50), Google/OTP login (F3), Hindi + Marathi (F52), plagiarism check (F56), and the "Later" items in the feature checklist.
 
 ### Feature checklist and screen designs
 - Feature numbers (F1–F72) come from Sumit's feature checklist (3 Dec 2026). He chose 41 of the first 62, then added all 10 unique features F63–F72 (51 in total).
@@ -90,3 +92,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 (night) — Built 21 forum + live classes + push. Migration 0008.
 - 2026-12-03 (night) — Built 25 virtual company sprints and 26 grading fairness. Migrations 0009, 0010.
 - 2026-12-04 (night) — Built 27 ask my portfolio, 28 own project in 3D, 29 adaptive tasks. Migrations 0011–0013. Every planned build item is done; only after-launch items remain.
+- 2026-12-04 (night) — Built F60 data export + account deletion.
