@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth'
 import { Layout } from './components/Layout'
+import { AdminContent, AdminEnrollments, AdminQuizzes, AdminUsers, StaffResources } from './pages/AdminPages'
 import { Login, Register } from './pages/AuthPages'
 import { Home, TrackPage, Tracks, Verify } from './pages/Public'
 import { QuizList, QuizPage } from './pages/Quizzes'
@@ -29,6 +30,11 @@ export default function App() {
         <Route path="/certificates" element={<RequireAuth roles={['student']}><Certificates /></RequireAuth>} />
         <Route path="/mentor/queue" element={<RequireAuth roles={['mentor', 'admin']}><MentorQueue /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
+        <Route path="/admin/enrollments" element={<RequireAuth roles={['admin']}><AdminEnrollments /></RequireAuth>} />
+        <Route path="/admin/users" element={<RequireAuth roles={['admin']}><AdminUsers /></RequireAuth>} />
+        <Route path="/admin/content" element={<RequireAuth roles={['admin']}><AdminContent /></RequireAuth>} />
+        <Route path="/admin/quizzes" element={<RequireAuth roles={['admin']}><AdminQuizzes /></RequireAuth>} />
+        <Route path="/staff/resources" element={<RequireAuth roles={['mentor', 'admin']}><StaffResources /></RequireAuth>} />
         <Route path="*" element={<p className="alert">Page not found.</p>} />
       </Route>
     </Routes>

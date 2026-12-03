@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, ApiError, inr, type Enrollment } from '../api'
 import { useApi } from '../useApi'
+import { AdminNav } from './AdminPages'
 
 type QueueItem = {
   submission_id: number; enrollment_id: number; student_name: string; track_title: string; week_no: number
@@ -104,6 +105,7 @@ export function Admin() {
   ] : []
   return (
     <div className="stack">
+      <AdminNav />
       <h1>Admin</h1>
       <div className="grid2 grid3">
         {tiles.map(([label, value]) => (
@@ -119,7 +121,6 @@ export function Admin() {
           <button className="btn primary" onClick={() => activate(e.id)}>Confirm payment</button>
         </div>
       ))}
-      <p className="small muted">More admin tools (content, quizzes, users) use the same API and are added next.</p>
     </div>
   )
 }

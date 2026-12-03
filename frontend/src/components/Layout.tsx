@@ -16,7 +16,7 @@ function navFor(role: string | undefined): NavItem[] {
   if (role === 'mentor')
     return [
       { to: '/mentor/queue', label: 'Reviews', icon: 'queue' },
-      { to: '/tracks', label: 'Tracks', icon: 'book' },
+      { to: '/staff/resources', label: 'Resources', icon: 'book' },
       { to: '/quizzes', label: 'Quizzes', icon: 'trophy' },
     ]
   if (role === 'student')
