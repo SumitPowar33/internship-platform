@@ -13,6 +13,7 @@ const PATHS: Record<string, string> = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   queue: 'M4 6h16M4 12h16M4 18h10',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5',
 }
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {

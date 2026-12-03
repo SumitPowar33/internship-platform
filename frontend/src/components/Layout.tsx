@@ -23,12 +23,14 @@ function navFor(role: string | undefined): NavItem[] {
     return [
       { to: '/dashboard', label: 'Home', icon: 'home' },
       { to: '/resources', label: 'Resources', icon: 'book' },
+      { to: '/concepts', label: 'Concept Lab', icon: 'cube' },
       { to: '/mentor', label: 'AI mentor', icon: 'chat' },
       { to: '/quizzes', label: 'Quizzes', icon: 'trophy' },
     ]
   return [
     { to: '/', label: 'Home', icon: 'home' },
     { to: '/tracks', label: 'Tracks', icon: 'book' },
+    { to: '/concepts', label: '3D Lab', icon: 'cube' },
     { to: '/quizzes', label: 'Quizzes', icon: 'trophy' },
     { to: '/verify', label: 'Verify', icon: 'shield' },
   ]

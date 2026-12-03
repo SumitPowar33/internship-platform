@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 65%
+**Estimated MVP completion:** 72%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -22,12 +22,12 @@
 - [x] 12. Notifications (migration `0003`): program started, week unlocked (created lazily, deduped, skipped when `unlock_all`), feedback received / changes requested, certificate ready, new published quiz (all students, once); list + unread count, mark read / read all; SSE `/api/notifications/stream` with the Bearer header (web app must use fetch streaming, not EventSource).
 - [x] 13. Web app (`frontend/`, React 19 + Vite + TypeScript + React Router): design tokens from the approved screens, phone tab bar / desktop top nav per role, live notification bell (fetch-streamed SSE), pages: home, tracks, track (join), sign-up (guardian fields under 18, under-13 blocked), log in (safe `next`), skill test, dashboard, weekly tasks + submit + feedback, resources (filters, search, done), AI mentor chat (sources, messages left), certificates (claim, PDF, LinkedIn), public verify, quizzes + live leaderboard, mentor review queue (AI draft), admin (stats, confirm payments). 18 Vitest tests. Admin content screens are item 13b.
 - [x] 13b. Admin screens: enrolments (confirm payment, assign mentor, cancel), users (create mentor/admin, enable/disable, search), content (publish/hide track, edit weekly tasks, approve AI question drafts with the answer shown, add notes for the AI mentor), quiz builder (times sent in UTC, no fee field), resources editor for mentors and admins (`/staff/resources`). 4 more frontend tests.
+- [x] 17. Concept Lab (migration `0004`): `concepts` table (track, week, steps with hotspot positions, model URL, AR/VR flags); public `/api/concepts` (published only), admin create/edit; seeded lessons "How login with JWT works" and "How RAG answers your question"; self-made glTF models from `scripts/make_models.py` (no paid assets, ~16–95 KB, table-sized in AR); web viewer with `<model-viewer>` (rotate/zoom, numbered hotspots, step card, View in AR on supported phones, steps as text for screen readers). VR headset mode (F20) still later.
 - [x] 14. DevOps: `backend/Dockerfile` (non-root, healthcheck, migrates on start), `frontend/Dockerfile` + `Caddyfile` (static + `/api` proxy with SSE flushing, CSP), `docker-compose.yml` (pgvector/pgvector:pg16), GitHub Actions `ci.yml` (lint, all tests, pip-audit, npm audit, Docker builds), README run guide. First CI run green.
 - [x] 15. Security pass: test that all 49 private endpoints return 401 without a token, admin-only matrix (item 10), sign-up limit 10/hour per IP, 1 MB request cap at the proxy, security headers on error responses, pip-audit and npm audit clean (3 Dec 2026).
 - [x] 16. Docs: `docs/03-ui-design.md`, `docs/04-ai-design.md`, `docs/05-marketing-plan.md`.
 
 ## Next (build in this order; each item with its tests)
-17. Concept Lab (F18, F19, F21): `concepts` table (track, title, steps JSON with title/text/hotspot, glTF model URL, ar/vr flags); concept list + 3D viewer using Google `<model-viewer>` (free, open source) with step-by-step hotspots; "View in AR" through model-viewer's AR (Android Scene Viewer / WebXR, iOS Quick Look with a .usdz); first concepts: "How login with JWT works" and "How RAG answers your question". Models are simple, self-made glTF files in `frontend/public/models/` (no paid 3D assets). VR headset mode is later (F20).
 18. Gamification (F23, F24): XP for approved tasks, quizzes and resources done; daily streak; skill badges; shown on dashboard. No money or prizes tied to streaks.
 19. Public project portfolio page (F36): `/p/<handle>` lists the student's approved projects with mentor scores and certificate links; off by default, student turns it on; no email, DOB or guardian data shown.
 20. Mentor view of each student's progress (F42), students rate each task and resource 1–5 (F62), dark mode (F53).
@@ -71,3 +71,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Built items 7–10 (AI layer, certificates, quizzes + live leaderboard, admin API). Tests: 292 passed, coverage 99%. Next: item 11 (resources library).
 - 2026-12-03 — Built items 11–12 (resources library, real-time notifications). Fixed a flaky quiz test (one red commit was pushed and fixed minutes later). Tests: 326 passed, coverage 99%. Next: item 13 (frontend).
 - 2026-12-03 — Phase 1 built in a live session with Sumit: items 13–16 (web app, Docker + CI, security pass, docs). Tests: backend 381 passed (coverage 99%), frontend 18 passed; CI green. Next: 13b (admin screens), then 17 (Concept Lab).
+- 2026-12-03 — Live session: built 13b (admin screens) and 17 (Concept Lab 3D/AR). Estimated MVP 72%: staging preparation (item 22) is now due and needs Sumit's approval before any deploy.

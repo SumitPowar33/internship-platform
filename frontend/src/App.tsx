@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth'
 import { Layout } from './components/Layout'
+import { ConceptList, ConceptViewer } from './pages/ConceptLab'
 import { AdminContent, AdminEnrollments, AdminQuizzes, AdminUsers, StaffResources } from './pages/AdminPages'
 import { Login, Register } from './pages/AuthPages'
 import { Home, TrackPage, Tracks, Verify } from './pages/Public'
@@ -19,6 +20,8 @@ export default function App() {
         <Route path="/verify" element={<Verify />} />
         <Route path="/verify/:code" element={<Verify />} />
         <Route path="/quizzes" element={<QuizList />} />
+        <Route path="/concepts" element={<ConceptList />} />
+        <Route path="/concepts/:slug" element={<ConceptViewer />} />
         <Route path="/quizzes/:quizId" element={<QuizPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
