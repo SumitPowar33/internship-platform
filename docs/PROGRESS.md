@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 45%
+**Estimated MVP completion:** 55%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -18,10 +18,10 @@
 - [x] 8. Certificates: claim when completed, `IF-<TRACK>-XXXXXXXX` codes, PDF with QR (owner/admin; 410 if revoked), public `/api/public/verify/{code}` (no email), admin revoke with reason, LinkedIn add-to-profile link.
 - [x] 9. Quizzes: public list (always `entry: free`), signed start token (server timing), one attempt, rank on submit, leaderboard with short names ("Priya D."), live SSE stream `/leaderboard/stream` (poll 2 s, heartbeat, 15-min reconnect).
 - [x] 10. Admin API: stats (revenue = price of active + completed), users (create mentor/admin, deactivate, no self-lockout), enrolments list/cancel, tracks (new ones hidden), programs, tasks (no delete once submitted), questions (text immutable; retire to draft), quizzes (no fee field, tz-aware times). Test checks every `/api/admin` route is admin-only.
+- [x] 11. Resources library (migration `0002`): `/api/resources` for students of started tracks up to their current week (staff see all), filters (week, kind), search, done marks (PUT/DELETE `/done`), mentors/admins add/edit/remove links (https only, soft delete); each resource is copied into the AI knowledge base and kept in sync.
+- [x] 12. Notifications (migration `0003`): program started, week unlocked (created lazily, deduped, skipped when `unlock_all`), feedback received / changes requested, certificate ready, new published quiz (all students, once); list + unread count, mark read / read all; SSE `/api/notifications/stream` with the Bearer header (web app must use fetch streaming, not EventSource).
 
 ## Next (build in this order; each item with its tests)
-11. Resources library (F15): `resources` table (track, week, kind = video | cheat_sheet | pdf | practice | link, title, url https only, minutes/pages, added_by), student "done" marks, list per track + week with filters and search; admin/mentor add links. Resource text and titles also feed the RAG knowledge base. No file uploads.
-12. In-app notifications in real time (F26): `notifications` table + Server-Sent Events stream per user (feedback received, changes requested, task unlocked, certificate ready, quiz starting); unread count; mark read. Access test: a user never receives another user's events.
 13. Frontend (React + Vite + TS), following the screen designs listed below: design tokens, layout, landing, tracks, register/login, skill test, student dashboard, task + submit, resources library, AI mentor chat, notifications bell, certificates, public verify page, quizzes + live leaderboard, mentor queue + review, admin pages. Mobile-first (360 px), keyboard + screen-reader friendly (F54, F55). Frontend tests.
 14. DevOps: Dockerfiles, `docker-compose.yml` (pgvector/pgvector:pg16, api, web), GitHub Actions CI (lint + tests), `.env.example`, README run instructions.
 15. Security pass: dependency audit (pip-audit, npm audit), access-control test matrix, rate limits, CSP.
@@ -47,6 +47,7 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - Login rate limiter is in memory (one API process). Move it to the database or Redis before running several processes.
 - Postgres in the cloud workspace sometimes stops between commands: run `sudo pg_ctlcluster 16 main start` if tests fail with "connection refused".
 - Backend coverage gate is 95% (raised from 80% on 3 Dec 2026).
+- Live streams (quiz leaderboard, notifications) poll the database every 2–3 s per open connection. Fine for the MVP; switch to Postgres LISTEN/NOTIFY or Redis pub/sub when traffic grows.
 
 ## Decisions taken for Sumit (reversible)
 - Stack: React + Vite + TS / FastAPI / PostgreSQL + pgvector (Sumit chose this, 20 Nov 2026).
@@ -67,3 +68,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Feature plan: 41 features chosen; added resources library, real-time notifications, live leaderboard, Concept Lab (3D/AR), gamification, portfolio, community items to Next. Tests: PASS.
 - 2026-12-03 — Built items 1–6 (models + migration, auth, seed, tracks + skill test, enrolment + tasks + submissions, mentor review). Tests: 150 passed, coverage 99%. Next: item 7 (AI layer).
 - 2026-12-03 — Built items 7–10 (AI layer, certificates, quizzes + live leaderboard, admin API). Tests: 292 passed, coverage 99%. Next: item 11 (resources library).
+- 2026-12-03 — Built items 11–12 (resources library, real-time notifications). Fixed a flaky quiz test (one red commit was pushed and fixed minutes later). Tests: 326 passed, coverage 99%. Next: item 13 (frontend).
