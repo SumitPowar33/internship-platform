@@ -108,6 +108,45 @@ export function TrackPage() {
 type VerifyOut = {
   valid: boolean; code: string; student_name: string; track_title: string; months: number
   program: string; issued_on: string; status: string; note: string
+  evidence?: { weeks: EvidenceWeek[] } | null; evidence_sha256?: string | null; signing_key_id?: string | null
+  signature_valid?: boolean | null
+}
+type EvidenceWeek = {
+  week: number; task: string; url: string; commit: string | null; mentor_score: number | null
+  reviewed_on: string | null; first_attempt: boolean; viva: string | null; ai_use: string | null
+}
+const AI_USE_SHORT: Record<string, string> = { none: 'Own work', some: 'AI helped', most: 'Mostly AI' }
+
+function Evidence({ data }: { data: VerifyOut }) {
+  if (!data.evidence) return null
+  const weeks = data.evidence.weeks
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <h3 style={{ fontSize: 17, margin: 0 }}>Work behind this certificate</h3>
+      {data.signature_valid
+        ? <p className="alert ok small" style={{ margin: 0 }}>Signature checked: this record has not been changed since it was issued.</p>
+        : <p className="alert small" style={{ margin: 0 }}>Signature does not match. This record may have been changed; contact us.</p>}
+      <div style={{ overflowX: 'auto' }}>
+        <table className="small" style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead><tr><th align="left">Week</th><th align="left">Project</th><th align="left">Mentor score</th><th align="left">Viva</th><th align="left">AI use</th></tr></thead>
+          <tbody>
+            {weeks.map((w) => (
+              <tr key={w.week}>
+                <td>{w.week}</td>
+                <td><a href={w.url} target="_blank" rel="noopener noreferrer nofollow">{w.task}</a>
+                  {w.commit && <span className="muted"> @{w.commit.slice(0, 7)}</span>}</td>
+                <td>{w.mentor_score ?? '–'}/10{w.first_attempt ? '' : ' (resubmitted)'}</td>
+                <td>{w.viva ? 'Answered' : '–'}</td>
+                <td>{w.ai_use ? AI_USE_SHORT[w.ai_use] : '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>Ed25519 key {data.signing_key_id} · SHA-256 {data.evidence_sha256?.slice(0, 16)}…
+        {' '}Check it yourself with the public key at <code>/api/public/evidence-key</code>.</p>
+    </div>
+  )
 }
 
 export function Verify() {
@@ -142,6 +181,7 @@ export function Verify() {
           <p style={{ margin: 0 }}>{data.track_title} · {data.program} ({data.months} months)</p>
           <p className="muted small" style={{ margin: 0 }}>ID {data.code} · issued {new Date(data.issued_on).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</p>
           <p className="muted small" style={{ margin: 0 }}>{data.note}</p>
+          <Evidence data={data} />
         </div>
       )}
     </div>

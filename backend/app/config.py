@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     ai_daily_limit: int = 30
     ai_max_input_chars: int = 2000
 
+    # Certificate evidence signing: base64 of a 32-byte Ed25519 seed. Required outside dev/test.
+    evidence_signing_key: str = ""
+
     # Payments (later)
     payment_provider: str = "manual"  # manual | razorpay
 
@@ -36,6 +39,8 @@ class Settings(BaseSettings):
             self.jwt_secret == "dev-only-change-me" or len(self.jwt_secret) < 32
         ):
             raise ValueError("JWT_SECRET must be set to a random value of 32+ chars outside dev")
+        if self.env in ("staging", "production") and not self.evidence_signing_key:
+            raise ValueError("EVIDENCE_SIGNING_KEY must be set outside dev (see .env.example)")
         return self
 
     @property

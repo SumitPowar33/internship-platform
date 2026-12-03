@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user, require_role
 from app.models import Certificate, Enrollment, Program, Track, User
+from app.services import evidence as ev
 from app.services.audit import audit
 from app.services.certificates import (
     DISCLAIMER,
@@ -47,6 +48,21 @@ class VerifyOut(BaseModel):
     issued_on: date | None = None
     status: str
     note: str = DISCLAIMER
+    evidence: dict | None = None
+    evidence_sha256: str | None = None
+    signature: str | None = None
+    signing_key_id: str | None = None
+    signature_valid: bool | None = None
+
+
+class EvidenceKeyOut(BaseModel):
+    algorithm: str = "Ed25519"
+    key_id: str
+    public_key: str
+    how_to_check: str = (
+        "Serialise `evidence` as JSON with sorted keys, no spaces and UTF-8; its SHA-256 must equal "
+        "`evidence_sha256`, and `signature` (base64) must verify against `public_key` (base64, raw 32 bytes)."
+    )
 
 
 def _info(db: Session, cert: Certificate) -> tuple[CertificateInfo, Enrollment]:
@@ -105,7 +121,15 @@ def claim(enrollment_id: int, user: User = Depends(get_current_user), db: Sessio
     else:  # pragma: no cover - practically unreachable
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Please try again")
     db.refresh(cert)
+    _seal(db, cert, e)
     return _out(db, cert)
+
+
+def _seal(db: Session, cert: Certificate, e: Enrollment) -> None:
+    """Freeze and sign the evidence of what the student did."""
+    cert.evidence = ev.collect(db, e, cert.code, cert.issued_at)
+    cert.evidence_sha256, cert.signature, cert.signing_key_id = ev.sign(cert.evidence)
+    db.commit()
 
 
 @router.get("/certificates/me", response_model=list[CertificateOut])
@@ -147,7 +171,26 @@ def verify(code: str, db: Session = Depends(get_db)):
         program=PROGRAM_WORDING,
         issued_on=info.issued_on,
         status="revoked" if cert.revoked else "valid",
+        **_evidence_fields(cert),
     )
+
+
+def _evidence_fields(cert: Certificate) -> dict:
+    if cert.revoked or cert.evidence is None:  # older certificates have no evidence
+        return {}
+    return {
+        "evidence": cert.evidence,
+        "evidence_sha256": cert.evidence_sha256,
+        "signature": cert.signature,
+        "signing_key_id": cert.signing_key_id,
+        "signature_valid": ev.check(cert.evidence, cert.evidence_sha256, cert.signature, cert.signing_key_id),
+    }
+
+
+@router.get("/public/evidence-key", response_model=EvidenceKeyOut)
+def evidence_key():
+    key = ev.signing_key()
+    return EvidenceKeyOut(key_id=key.key_id, public_key=key.public_b64)
 
 
 class RevokeIn(BaseModel):

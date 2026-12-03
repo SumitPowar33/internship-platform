@@ -9,7 +9,7 @@ if [ ! -f .env.staging ]; then
   echo "Missing deploy/.env.staging. Copy .env.staging.example and fill it in." >&2
   exit 1
 fi
-for key in SITE_ADDRESS STAGING_USER STAGING_PASSWORD_HASH POSTGRES_PASSWORD JWT_SECRET; do
+for key in SITE_ADDRESS STAGING_USER STAGING_PASSWORD_HASH POSTGRES_PASSWORD JWT_SECRET EVIDENCE_SIGNING_KEY; do
   value=$(grep -E "^${key}=" .env.staging | cut -d= -f2-)
   if [ -z "$value" ]; then echo "deploy/.env.staging: $key is empty" >&2; exit 1; fi
 done

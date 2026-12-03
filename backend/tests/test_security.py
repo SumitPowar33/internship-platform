@@ -15,6 +15,7 @@ PUBLIC = {
     ("GET", "/api/quizzes/{quiz_id}/leaderboard"),
     ("GET", "/api/quizzes/{quiz_id}/leaderboard/stream"),
     ("GET", "/api/public/verify/{code}"),
+    ("GET", "/api/public/evidence-key"),
     ("GET", "/api/concepts"),
     ("GET", "/api/concepts/{slug}"),
     ("POST", "/api/auth/register"),

@@ -12,5 +12,6 @@ httpx==0.28.1
 pgvector==0.5.1
 reportlab==5.1.0
 qrcode[pil]==8.2
+cryptography==51.0.0
 pytest==9.2.0
 pytest-cov
