@@ -15,9 +15,9 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Program, Quiz, QuizQuestion, Task, TestQuestion, Track, User
+from app.models import Concept, Program, Quiz, QuizQuestion, Task, TestQuestion, Track, User
 from app.security import hash_password
-from app.seed_data import DEFAULT_DELIVERABLES, FREE_QUIZ, PRICES, TRACKS, WEEKS
+from app.seed_data import CONCEPTS, DEFAULT_DELIVERABLES, FREE_QUIZ, PRICES, TRACKS, WEEKS
 
 DEMO_ENVS = ("dev", "test")
 DEMO_USERS = [
@@ -89,6 +89,18 @@ def _seed_quiz(db: Session, report: SeedReport, now: datetime) -> None:
     report.add("quizzes")
 
 
+def _seed_concepts(db: Session, report: SeedReport) -> None:
+    for c in CONCEPTS:
+        if db.scalar(select(Concept.id).where(Concept.slug == c["slug"])):
+            continue
+        track_id = db.scalar(select(Track.id).where(Track.slug == c["track"]))
+        db.add(Concept(
+            slug=c["slug"], track_id=track_id, week_no=c["week_no"], title=c["title"], summary=c["summary"],
+            minutes=c["minutes"], model_url=c["model_url"], steps=c["steps"], supports_ar=True, is_published=True,
+        ))
+        report.add("concepts")
+
+
 def _seed_demo_users(db: Session, report: SeedReport) -> None:
     password_hash = hash_password(os.environ.get("DEMO_PASSWORD", "Demo@12345"))
     for name, email, role in DEMO_USERS:
@@ -103,6 +115,8 @@ def run_seed(db: Session, env: str | None = None, now: datetime | None = None) -
     for data in TRACKS:
         _seed_track(db, data, report)
     _seed_quiz(db, report, now or datetime.now(timezone.utc))
+    db.flush()
+    _seed_concepts(db, report)
     if env in DEMO_ENVS:
         _seed_demo_users(db, report)
     db.flush()

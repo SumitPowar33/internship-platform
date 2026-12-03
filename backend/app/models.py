@@ -328,3 +328,26 @@ class Notification(TimestampMixin, Base):
     link: Mapped[str] = mapped_column(String(300), default="", server_default="")  # in-app path, e.g. /tasks/12
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", index=True)
     dedupe_key: Mapped[str | None] = mapped_column(String(120))  # stops the same notice being sent twice
+
+
+class Concept(TimestampMixin, Base):
+    """A Concept Lab lesson: a 3D model plus numbered steps (each step can point at a spot on the model)."""
+
+    __tablename__ = "concepts"
+    __table_args__ = (
+        CheckConstraint("minutes > 0", name="ck_concepts_minutes"),
+        CheckConstraint("model_url LIKE '/models/%' OR model_url LIKE 'https://%'", name="ck_concepts_model_url"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    week_no: Mapped[int | None] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text, default="", server_default="")
+    minutes: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    model_url: Mapped[str] = mapped_column(String(300))
+    steps: Mapped[list[dict]] = mapped_column(JSONB)  # [{title, text, position: "x y z" metres or null}]
+    supports_ar: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    supports_vr: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    is_published: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
