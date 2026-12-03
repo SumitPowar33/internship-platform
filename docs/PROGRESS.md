@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 76%
+**Estimated MVP completion:** 82%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -30,11 +30,11 @@
 
 - [x] 23. Own-your-code viva (F63) + AI-use honesty (F71): GitHub repo read at the exact commit (public repos only, size/file limits, no tests touch the network), 3 snippets, AI questions, 15-minute single attempt, AI-use statement, AI draft score shown only to mentors as a hint. Student page `/viva/:id`; mentor queue shows answers. Works in every track: notebooks are read as code cells only, DevOps files (Dockerfile, YAML, Terraform, nginx, Makefile) count as code, and live sites, dashboards, reports, private or empty repos get a project viva (questions from the task brief and the student's notes). GitHub busy/down or AI failures can be retried.
 - [x] 24. Signed evidence certificate (F64): at claim, each week's approved work (task, link, commit, mentor score, review date, first attempt, viva taken, AI use) is frozen, SHA-256 hashed and Ed25519 signed. `/verify/:code` shows the table and the signature check; public key at `/api/public/evidence-key`. The AI hint score is not part of the evidence. `EVIDENCE_SIGNING_KEY` is required in staging/production.
+- [x] 18. Gamification (F23, F24): XP, levels, daily streak (India time) and badges, all worked out from real activity (no stored points, nothing to buy or win, no XP leaderboard). Dashboard card + `/achievements`.
+- [x] 19. Public portfolio (F36): opt-in `/p/<handle>`; approved projects, scores, viva type, valid certificates; no email/DOB/guardian/feedback text; under-18s by first name only. Migration 0006.
+- [x] 20. Mentor student progress (F42) with early warning (no activity 5+ days, never started, changes not resubmitted); 1–5 ratings for tasks and resources (F62) with anonymous admin summary, lowest first (migration 0007); dark mode (F53) following the phone setting or a saved choice.
 
 ## Next (build in this order; each item with its tests)
-18. Gamification (F23, F24): XP for approved tasks, quizzes and resources done; daily streak; skill badges; shown on dashboard. No money or prizes tied to streaks.
-19. Public project portfolio page (F36): `/p/<handle>` lists the student's approved projects with mentor scores and certificate links; off by default, student turns it on; no email, DOB or guardian data shown.
-20. Mentor view of each student's progress (F42), students rate each task and resource 1–5 (F62), dark mode (F53).
 21. Community and live: doubt forum with upvotes, mentors can mark an answer (F31); live class schedule with join links (F29, links only, no video hosting); installable web app with push notifications (F27, Web Push with VAPID keys, free).
 
 25. Virtual company sprints (F65): squads of 4 in one GitHub repo (branch protection, PR template), AI product manager writes tickets from the week's task, rotating peer review counted in scores, mentor as tech lead.
@@ -86,3 +86,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Item 22 prepared (staging files, scripts, runbook, CI check). Waiting for Sumit's approval and server before any deploy.
 - 2026-12-03 — Live session: built 23 (own-your-code viva + AI-use statement) and 24 (signed evidence certificates), migration 0005, `cryptography` added. All tests green. Before staging: generate and back up `EVIDENCE_SIGNING_KEY` (losing it means new certificates get a new key id; old ones stay checkable only with the old key).
 - 2026-12-03 — Viva now covers every track (notebooks, DevOps files, project viva for non-code links). Evidence records `viva: code|project`.
+- 2026-12-03 (night) — Built 18 gamification, 19 public portfolio, 20 mentor progress + ratings + dark mode. Migrations 0006, 0007. All tests green.
