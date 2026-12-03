@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 72%
+**Estimated MVP completion:** 76%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -28,9 +28,10 @@
 - [x] 15. Security pass: test that all 49 private endpoints return 401 without a token, admin-only matrix (item 10), sign-up limit 10/hour per IP, 1 MB request cap at the proxy, security headers on error responses, pip-audit and npm audit clean (3 Dec 2026).
 - [x] 16. Docs: `docs/03-ui-design.md`, `docs/04-ai-design.md`, `docs/05-marketing-plan.md`.
 
+- [x] 23. Own-your-code viva (F63) + AI-use honesty (F71): GitHub repo read at the exact commit (public repos only, size/file limits, no tests touch the network), 3 snippets, AI questions, 15-minute single attempt, AI-use statement, AI draft score shown only to mentors as a hint. Student page `/viva/:id`; mentor queue shows answers. Non-GitHub links are marked unsupported; GitHub/AI failures can be retried.
+- [x] 24. Signed evidence certificate (F64): at claim, each week's approved work (task, link, commit, mentor score, review date, first attempt, viva taken, AI use) is frozen, SHA-256 hashed and Ed25519 signed. `/verify/:code` shows the table and the signature check; public key at `/api/public/evidence-key`. The AI hint score is not part of the evidence. `EVIDENCE_SIGNING_KEY` is required in staging/production.
+
 ## Next (build in this order; each item with its tests)
-23. Own-your-code viva (F63) + AI-use honesty (F71): after a GitHub submission, the server fetches the repo (GitHub API only, size and time limits, commit SHA recorded), picks 3 real code snippets, the AI writes questions, the student answers within 15 minutes (one attempt), states how they used AI, and the AI drafts a score for the mentor. The mentor decides. Built in the 3 Dec live session.
-24. Evidence-backed certificate (F64): at claim time the certificate stores evidence per week (task, repo link, commit SHA, mentor score, viva score, AI-use), hashed and signed with Ed25519; the public verify page shows the evidence and checks the signature; public key at `/api/public/evidence-key`. Built in the 3 Dec live session.
 18. Gamification (F23, F24): XP for approved tasks, quizzes and resources done; daily streak; skill badges; shown on dashboard. No money or prizes tied to streaks.
 19. Public project portfolio page (F36): `/p/<handle>` lists the student's approved projects with mentor scores and certificate links; off by default, student turns it on; no email, DOB or guardian data shown.
 20. Mentor view of each student's progress (F42), students rate each task and resource 1–5 (F62), dark mode (F53).
@@ -83,3 +84,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Phase 1 built in a live session with Sumit: items 13–16 (web app, Docker + CI, security pass, docs). Tests: backend 381 passed (coverage 99%), frontend 18 passed; CI green. Next: 13b (admin screens), then 17 (Concept Lab).
 - 2026-12-03 — Live session: built 13b (admin screens) and 17 (Concept Lab 3D/AR). Estimated MVP 72%: staging preparation (item 22) is now due and needs Sumit's approval before any deploy.
 - 2026-12-03 — Item 22 prepared (staging files, scripts, runbook, CI check). Waiting for Sumit's approval and server before any deploy.
+- 2026-12-03 — Live session: built 23 (own-your-code viva + AI-use statement) and 24 (signed evidence certificates), migration 0005, `cryptography` added. All tests green. Before staging: generate and back up `EVIDENCE_SIGNING_KEY` (losing it means new certificates get a new key id; old ones stay checkable only with the old key).
