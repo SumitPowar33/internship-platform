@@ -15,6 +15,7 @@ import { AdminMentorStats, AdminRatings, MentorStudentDetail, MentorStudents } f
 import { Forum, ForumQuestion, LiveClasses } from './pages/Community'
 import { SquadBoard, SquadList } from './pages/Squads'
 import { ProjectMapPage } from './pages/ProjectMap'
+import { Account } from './pages/Account'
 import { Certificates, Dashboard, Learn, MentorChat, Resources } from './pages/Student'
 
 export default function App() {
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/portfolio" element={<RequireAuth roles={['student']}><PortfolioSettings /></RequireAuth>} />
         <Route path="/forum" element={<RequireAuth><Forum /></RequireAuth>} />
         <Route path="/forum/:questionId" element={<RequireAuth><ForumQuestion /></RequireAuth>} />
+        <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
         <Route path="/project-map/:submissionId" element={<RequireAuth><ProjectMapPage /></RequireAuth>} />
         <Route path="/squads" element={<RequireAuth><SquadList /></RequireAuth>} />
         <Route path="/squads/:squadId" element={<RequireAuth><SquadBoard /></RequireAuth>} />

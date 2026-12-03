@@ -4,6 +4,7 @@ const PATHS: Record<string, string> = {
   tasks: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
   book: 'M4 4h6v16H4zM14 4h6v16h-6z',
   chat: 'M4 5h16v11H9l-5 4z',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   video: 'M3 7h12v10H3zM15 10l6-3v10l-6-3',
   forum: 'M3 4h13v9H8l-5 4zM8 16v1h9l4 3V8h-3',
   trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 6h3v2a3 3 0 01-3 3M7 6H4v2a3 3 0 003 3',

@@ -56,6 +56,9 @@ export function Layout() {
           {user ? (
             <>
               <NotificationBell />
+              <Link to="/account" className="btn" style={{ minHeight: 44 }} aria-label="Your account">
+                <Icon name="user" />
+              </Link>
               <button className="btn" style={{ minHeight: 44 }} onClick={logout}>Sign out</button>
             </>
           ) : (
