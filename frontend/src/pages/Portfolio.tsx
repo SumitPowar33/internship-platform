@@ -3,11 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { useApi } from '../useApi'
 
-type Settings = { public: boolean; handle: string | null; headline: string }
+type Settings = { public: boolean; handle: string | null; headline: string; chat: boolean }
 type Portfolio = {
   handle: string; name: string; headline: string; note: string
   projects: { track: string; week: number; title: string; url: string; score: number | null; reviewed_on: string | null; viva: string | null }[]
   certificates: { code: string; track: string; months: number; issued_on: string }[]
+  chat_enabled: boolean
 }
 
 /** Student: turn the public portfolio on or off. */
@@ -43,6 +44,11 @@ export function PortfolioSettings() {
         <input type="checkbox" checked={form.public} onChange={(e) => setForm({ ...form, public: e.target.checked })} />
         Make my portfolio public
       </label>
+      <label className="row" style={{ gap: 10, opacity: form.public ? 1 : 0.6 }}>
+        <input type="checkbox" disabled={!form.public} checked={form.public && form.chat} onChange={(e) => setForm({ ...form, chat: e.target.checked })} />
+        Let visitors ask an AI about my verified work
+      </label>
+      {form.public && form.chat && <p className="small muted" style={{ margin: 0 }}>The AI only sees your approved projects, mentor scores and feedback, viva results, your AI-use statements and certificates. It refuses personal questions.</p>}
       <label htmlFor="handle">Your link name</label>
       <div className="row" style={{ gap: 6 }}><span className="muted small">/p/</span>
         <input id="handle" value={form.handle ?? ''} maxLength={30} autoCapitalize="none" placeholder="priya-dev"
@@ -93,7 +99,54 @@ export function PublicPortfolio() {
         </section>
       ))}
       {data.projects.length === 0 && <p className="muted">No approved projects yet.</p>}
+      {data.chat_enabled && <AskPortfolio handle={data.handle} name={data.name} />}
       <p className="muted small">{data.note}</p>
     </div>
+  )
+}
+
+type AskOut = { answer: string; sources: { id: string; title: string; url: string | null; commit: string | null }[]; note: string }
+
+function AskPortfolio({ handle, name }: { handle: string; name: string }) {
+  const [q, setQ] = useState('')
+  const [res, setRes] = useState<AskOut | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true); setError('')
+    try {
+      setRes(await api<AskOut>(`/public/portfolio/${encodeURIComponent(handle)}/ask`, { body: { question: q } }))
+    } catch (err) {
+      setError((err as ApiError).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="card stack" style={{ gap: 8 }} aria-label="Ask about this work">
+      <h2 style={{ fontSize: 17 }}>Ask about {name}'s work</h2>
+      <form className="row" onSubmit={send}>
+        <label htmlFor="pq" className="sr-only">Your question</label>
+        <input id="pq" required minLength={5} maxLength={300} value={q} onChange={(e) => setQ(e.target.value)}
+          placeholder="Has this student built a REST API?" style={{ flex: 1 }} />
+        <button className="btn primary" disabled={busy}>{busy ? 'Checking…' : 'Ask'}</button>
+      </form>
+      {error && <p className="alert" role="alert">{error}</p>}
+      {res && (
+        <div className="stack" style={{ gap: 6 }} aria-live="polite">
+          <p style={{ margin: 0 }}>{res.answer}</p>
+          {res.sources.length > 0 && (
+            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+              {res.sources.map((s) => (
+                <li key={s.id}>[{s.id}] {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{s.title}</a> : s.title}
+                  {s.commit ? <span className="muted"> @{s.commit.slice(0, 7)}</span> : null}</li>
+              ))}
+            </ul>
+          )}
+          <span className="small muted">{res.note}</span>
+        </div>
+      )}
+    </section>
   )
 }

@@ -54,15 +54,17 @@ def client(db):
     from app.db import get_db
     from app.main import app
     from app.ratelimit import login_limiter, signup_limiter
+    from app.routers.portfolio import ask_per_ip, ask_per_portfolio
 
-    login_limiter.clear()
-    signup_limiter.clear()
+    limiters = (login_limiter, signup_limiter, ask_per_ip, ask_per_portfolio)
+    for lim in limiters:
+        lim.clear()
     app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
-    login_limiter.clear()
-    signup_limiter.clear()
+    for lim in limiters:
+        lim.clear()
 
 
 @pytest.fixture

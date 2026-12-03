@@ -17,6 +17,7 @@ PUBLIC = {
     ("GET", "/api/public/verify/{code}"),
     ("GET", "/api/public/evidence-key"),
     ("GET", "/api/public/portfolio/{handle}"),
+    ("POST", "/api/public/portfolio/{handle}/ask"),
     ("GET", "/api/concepts"),
     ("GET", "/api/concepts/{slug}"),
     ("POST", "/api/auth/register"),

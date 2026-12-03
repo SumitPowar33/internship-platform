@@ -90,6 +90,18 @@ class MockLLM:
                 }
                 for i in range(count)
             ])
+        if "TASK: PORTFOLIO_QA" in system:
+            q = re.search(r"Recruiter question:\s*(.+)", last, re.S)
+            question = q.group(1).strip().lower() if q else ""
+            if re.search(r"\b(phone|email|address|age|born|salary|caste|religion|married|contact)\b", question):
+                return "I can only answer questions about this student's verified project work."
+            blocks = re.findall(r'<source id="(P\d+)" title="([^"]*)">\s*(.*?)\s*</source>', last, flags=re.S)
+            words = {w for w in re.findall(r"[a-z]{3,}", question)} - {"the", "and", "did", "does", "has", "with", "what", "how"}
+            ranked = sorted(blocks, key=lambda b: -len(words & set(re.findall(r"[a-z]{3,}", b[2].lower()))))
+            hits = [b for b in ranked if words & set(re.findall(r"[a-z]{3,}", b[2].lower()))][:2]
+            if not hits:
+                return "The verified work on this portfolio does not show that."
+            return " ".join(f"{title} shows this [{pid}]." for pid, title, _ in hits)
         if "TASK: SPRINT_TICKETS" in system:
             title = (re.search(r"Task: (.+)", last) or re.search(r"(.+)", "the project")).group(1).strip()
             hand_in = re.search(r"Hand in: (.+)", last)

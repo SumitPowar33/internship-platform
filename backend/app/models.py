@@ -60,6 +60,7 @@ class User(TimestampMixin, Base):
     portfolio_handle: Mapped[str | None] = mapped_column(String(30))
     portfolio_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     portfolio_headline: Mapped[str] = mapped_column(String(140), default="", server_default="")
+    portfolio_chat: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # "Ask my portfolio"
 
 
 class Track(Base):
