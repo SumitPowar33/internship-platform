@@ -42,7 +42,10 @@ class TimestampMixin:
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint(_in("role", ROLES), name="ck_users_role"),)
+    __table_args__ = (
+        CheckConstraint(_in("role", ROLES), name="ck_users_role"),
+        UniqueConstraint("portfolio_handle", name="uq_users_portfolio_handle"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
@@ -53,6 +56,10 @@ class User(TimestampMixin, Base):
     guardian_email: Mapped[str | None] = mapped_column(String(254))
     guardian_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # public portfolio at /p/<handle>: off until the student turns it on
+    portfolio_handle: Mapped[str | None] = mapped_column(String(30))
+    portfolio_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    portfolio_headline: Mapped[str] = mapped_column(String(140), default="", server_default="")
 
 
 class Track(Base):

@@ -42,7 +42,10 @@ export function AchievementsCard() {
           </li>
         ))}
       </ol>
-      <Link to="/achievements" className="small">{earned} of {data.badges.length} badges · see all</Link>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <Link to="/achievements" className="small">{earned} of {data.badges.length} badges · see all</Link>
+        <Link to="/portfolio" className="small">Public portfolio</Link>
+      </div>
     </section>
   )
 }
