@@ -33,13 +33,15 @@
 - Stack: React + Vite + TS / FastAPI / PostgreSQL + pgvector (Sumit chose this, 20 Nov 2026).
 - AI: pluggable provider, `mock` by default (Sumit chose this, 20 Nov 2026).
 - Tracks: Sumit's four + Generative AI, Cybersecurity, Data Analytics & SQL (high 2026 demand).
+- Brand name: **InternForge** (Sumit asked for an internship-related name, 3 Dec 2026). `internforge.in` was available on 3 Dec 2026 (not bought; `.com` is taken). Set via `APP_NAME`; the repo name stays `internship-platform`.
 - Embedding dimension 384 for mock; changing provider later needs re-embedding.
 - The GitHub repo's default branch is `master` (created with a README). Work goes on `dev`;
   never push to `master`/`main`.
 
 ## Questions for Sumit
-1. What is the brand name for the platform? (Placeholder: "Internship Platform", set via `APP_NAME`.)
+- None right now.
 
 ## Session log
 - 2026-11-20 — Project started: requirements, system design, rules, backend skeleton. Tests: PASS.
 - 2026-12-03 — Repo created on GitHub; starting files pushed to `dev`. Tests: PASS.
+- 2026-12-03 — Brand name set to InternForge. Tests: PASS.

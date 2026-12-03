@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "Internship Platform"
+    app_name: str = "InternForge"
     env: str = "dev"  # dev | test | staging | production
     database_url: str = "postgresql+psycopg://intern:intern_dev_pw@localhost:5432/internship"
     jwt_secret: str = "dev-only-change-me"

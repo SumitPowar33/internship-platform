@@ -1,4 +1,4 @@
-# internship-platform
+# InternForge (internship-platform)
 
 Online project-based internship / training platform: free skill test, 3- and 6-month programs,
 weekly mentor-reviewed tasks, AI mentor, free quizzes and verifiable certificates.

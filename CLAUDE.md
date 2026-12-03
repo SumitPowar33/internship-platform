@@ -1,6 +1,6 @@
 # CLAUDE.md — rules for every session on this repo
 
-This is the **Internship Platform** (owner: Sumit Powar). It is NOT "Case Assistant";
+This is **InternForge** (repo: internship-platform; owner: Sumit Powar). It is NOT "Case Assistant";
 never touch the `SumitPowar33/case-assistant` repo from here.
 
 ## Read first

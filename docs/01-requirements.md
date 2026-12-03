@@ -1,7 +1,7 @@
 # 01 · Product Requirements (Business Analyst)
 
 ## 1. Product in one line
-An online **project-based internship / training platform** where students take a free skill
+**InternForge** — an online **project-based internship / training platform** where students take a free skill
 test, join a 3-month (₹499) or 6-month (₹999) program in one track, complete weekly real-world
 tasks reviewed by mentors, get help from an AI mentor, and earn a **verifiable certificate**.
 
