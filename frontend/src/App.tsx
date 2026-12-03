@@ -13,6 +13,7 @@ import { AchievementsPage } from './pages/Achievements'
 import { PortfolioSettings, PublicPortfolio } from './pages/Portfolio'
 import { AdminRatings, MentorStudentDetail, MentorStudents } from './pages/MentorStudents'
 import { Forum, ForumQuestion, LiveClasses } from './pages/Community'
+import { SquadBoard, SquadList } from './pages/Squads'
 import { Certificates, Dashboard, Learn, MentorChat, Resources } from './pages/Student'
 
 export default function App() {
@@ -40,6 +41,8 @@ export default function App() {
         <Route path="/portfolio" element={<RequireAuth roles={['student']}><PortfolioSettings /></RequireAuth>} />
         <Route path="/forum" element={<RequireAuth><Forum /></RequireAuth>} />
         <Route path="/forum/:questionId" element={<RequireAuth><ForumQuestion /></RequireAuth>} />
+        <Route path="/squads" element={<RequireAuth><SquadList /></RequireAuth>} />
+        <Route path="/squads/:squadId" element={<RequireAuth><SquadBoard /></RequireAuth>} />
         <Route path="/live" element={<RequireAuth><LiveClasses /></RequireAuth>} />
         <Route path="/achievements" element={<RequireAuth roles={['student']}><AchievementsPage /></RequireAuth>} />
         <Route path="/viva/:submissionId" element={<RequireAuth roles={['student']}><VivaPage /></RequireAuth>} />

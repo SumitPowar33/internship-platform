@@ -483,3 +483,48 @@ class PushSubscription(TimestampMixin, Base):
     endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
     p256dh: Mapped[str] = mapped_column(String(200))
     auth: Mapped[str] = mapped_column(String(100))
+
+
+TICKET_STATUSES = ("todo", "doing", "review", "done")
+
+
+class Squad(TimestampMixin, Base):
+    """A virtual company team of 2-4 students working in one GitHub repo for a sprint."""
+
+    __tablename__ = "squads"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    goal: Mapped[str] = mapped_column(Text, default="", server_default="")
+    repo_url: Mapped[str] = mapped_column(String(300))
+    mentor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    ends_on: Mapped[date | None] = mapped_column(Date)
+
+
+class SquadMember(Base):
+    __tablename__ = "squad_members"
+    __table_args__ = (UniqueConstraint("squad_id", "user_id", name="uq_squad_members"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    squad_id: Mapped[int] = mapped_column(ForeignKey("squads.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+
+
+class SprintTicket(TimestampMixin, Base):
+    __tablename__ = "sprint_tickets"
+    __table_args__ = (
+        CheckConstraint(_in("status", TICKET_STATUSES), name="ck_sprint_tickets_status"),
+        CheckConstraint("pr_url IS NULL OR pr_url LIKE 'https://github.com/%'", name="ck_sprint_tickets_pr"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    squad_id: Mapped[int] = mapped_column(ForeignKey("squads.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(150))
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    status: Mapped[str] = mapped_column(String(10), default="todo", server_default="todo")
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    pr_url: Mapped[str | None] = mapped_column(String(300))
+    review_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

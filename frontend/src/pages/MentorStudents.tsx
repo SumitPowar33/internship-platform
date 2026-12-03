@@ -27,7 +27,10 @@ export function MentorStudents() {
   const flagged = data.filter((r) => r.needs_attention).length
   return (
     <div className="stack">
-      <h1>My students</h1>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h1>My students</h1>
+        <Link to="/staff/resources" className="small">Manage resources</Link>
+      </div>
       {flagged > 0 && <p className="alert info">{flagged} student{flagged > 1 ? 's need' : ' needs'} a check-in.</p>}
       {data.length === 0 && <p className="muted">No students assigned yet.</p>}
       {data.map((r) => (

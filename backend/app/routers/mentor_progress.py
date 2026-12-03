@@ -23,6 +23,8 @@ STALL_DAYS = 5
 
 class StudentRow(BaseModel):
     enrollment_id: int
+    user_id: int
+    track_slug: str
     student_name: str
     track_title: str
     status: str
@@ -82,7 +84,7 @@ def _row(db: Session, e: Enrollment, today: date) -> StudentRow:
             reason = "Changes requested and not resubmitted"
     student = db.get(User, e.user_id)
     return StudentRow(
-        enrollment_id=e.id, student_name=student.name, track_title=info.track_title, status=e.status,
+        enrollment_id=e.id, user_id=student.id, track_slug=info.track_slug, student_name=student.name, track_title=info.track_title, status=e.status,
         current_week=info.current_week, total_weeks=info.total_weeks, approved=len(approved),
         waiting_review=sum(1 for s in latest.values() if s.status == "pending"),
         average_score=round(sum(scores) / len(scores), 1) if scores else None,

@@ -51,6 +51,7 @@ export function Dashboard() {
           <nav className="row" aria-label="Community" style={{ gap: 8 }}>
             <Link to="/forum" className="btn" style={{ flex: 1 }}>Doubt forum</Link>
             <Link to="/live" className="btn" style={{ flex: 1 }}>Live classes</Link>
+            <Link to="/squads" className="btn" style={{ flex: 1 }}>Squad</Link>
           </nav>
           <PushToggle />
           {active.status === 'completed' ? (

@@ -90,6 +90,17 @@ class MockLLM:
                 }
                 for i in range(count)
             ])
+        if "TASK: SPRINT_TICKETS" in system:
+            title = (re.search(r"Task: (.+)", last) or re.search(r"(.+)", "the project")).group(1).strip()
+            hand_in = re.search(r"Hand in: (.+)", last)
+            parts = [p.strip(" .") for p in re.split(r"[,;.]", hand_in.group(1)) if len(p.strip(" .")) > 3] if hand_in else []
+            tickets = [{"title": "Set up the repo: README, .gitignore, branch protection on main",
+                        "body": "Done when: main needs a reviewed pull request; README says how to run the project."}]
+            tickets += [{"title": f"Build: {p[:110]}", "body": f"Part of \"{title}\". Done when it works and has a test."}
+                        for p in parts[:4]]
+            tickets.append({"title": "Write tests and a short demo section in the README",
+                            "body": "Done when: tests pass on a fresh clone and the README shows how to demo it."})
+            return json.dumps(tickets)
         if "TASK: VIVA_QUESTIONS" in system:
             blocks = re.findall(r'<source title="([^"]*)">\s*(.*?)\s*</source>', last, flags=re.S)
             questions = []

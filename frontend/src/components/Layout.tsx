@@ -21,7 +21,7 @@ function navFor(role: string | undefined): NavItem[] {
       { to: '/mentor/students', label: 'Students', icon: 'grid' },
       { to: '/forum', label: 'Forum', icon: 'forum' },
       { to: '/live', label: 'Live', icon: 'video' },
-      { to: '/staff/resources', label: 'Resources', icon: 'book' },
+      { to: '/squads', label: 'Squads', icon: 'grid' },
     ]
   if (role === 'student')
     return [

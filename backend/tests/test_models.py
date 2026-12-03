@@ -22,7 +22,7 @@ from app.models import (
 from tests.conftest import alembic_config
 
 ALL_TABLES = {
-    "resources", "resource_progress", "notifications", "concepts", "vivas", "ratings", "forum_questions", "forum_answers", "forum_votes", "live_classes", "push_subscriptions",
+    "resources", "resource_progress", "notifications", "concepts", "vivas", "ratings", "forum_questions", "forum_answers", "forum_votes", "live_classes", "push_subscriptions", "squads", "squad_members", "sprint_tickets",
     "users", "tracks", "programs", "tasks", "test_questions", "test_attempts", "enrollments",
     "submissions", "certificates", "knowledge_docs", "knowledge_chunks", "quizzes",
     "quiz_questions", "quiz_attempts", "ai_messages", "audit_logs",
