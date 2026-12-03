@@ -28,7 +28,7 @@ ALL_TABLES = {
 }
 
 
-def make_user(db, email="a@example.com", role="student"):
+def new_user(db, email="a@example.com", role="student"):
     user = User(name="Asha", email=email, password_hash="x", role=role)
     db.add(user)
     db.flush()
@@ -73,7 +73,7 @@ def test_models_match_migrations(migrated_engine):
 
 
 def test_email_is_unique(db):
-    make_user(db)
+    new_user(db)
     expect_integrity_error(db, User(name="B", email="a@example.com", password_hash="x"))
 
 
@@ -82,7 +82,7 @@ def test_role_must_be_known(db):
 
 
 def test_new_user_defaults(db):
-    user = make_user(db)
+    user = new_user(db)
     db.refresh(user)
     assert user.role == "student" and user.is_active and not user.guardian_consent
     assert user.created_at is not None
@@ -118,7 +118,7 @@ def test_relationships_order_programs_and_tasks(db):
 
 
 def _submission_setup(db):
-    user = make_user(db)
+    user = new_user(db)
     _, program = make_program(db)
     task = Task(program_id=program.id, week_no=1, title="T", brief="b")
     enrollment = Enrollment(user_id=user.id, program_id=program.id)
@@ -155,7 +155,7 @@ def test_one_certificate_per_enrollment_and_unique_code(db):
 
 
 def test_quiz_one_attempt_per_user(db):
-    user = make_user(db)
+    user = new_user(db)
     now = datetime.now(timezone.utc)
     quiz = Quiz(title="Q", starts_at=now, ends_at=now + timedelta(hours=1))
     db.add(quiz)

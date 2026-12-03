@@ -44,3 +44,51 @@ def db(migrated_engine):
         session.close()
         outer.rollback()
         connection.close()
+
+
+@pytest.fixture
+def client(db):
+    """API client that uses the test session; rate limits start empty."""
+    from fastapi.testclient import TestClient
+
+    from app.db import get_db
+    from app.main import app
+    from app.ratelimit import login_limiter
+
+    login_limiter.clear()
+    app.dependency_overrides[get_db] = lambda: db
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+    login_limiter.clear()
+
+
+@pytest.fixture
+def make_user(db):
+    """Create a user directly in the database (for roles sign-up cannot create)."""
+    from app.models import User
+    from app.security import hash_password
+
+    def _make(email="student@example.com", role="student", password="Passw0rd!", is_active=True):
+        user = User(
+            name=email.split("@")[0].title(),
+            email=email,
+            password_hash=hash_password(password),
+            role=role,
+            is_active=is_active,
+        )
+        db.add(user)
+        db.flush()
+        return user
+
+    return _make
+
+
+@pytest.fixture
+def auth_header():
+    from app.security import create_access_token
+
+    def _header(user):
+        return {"Authorization": f"Bearer {create_access_token(user.id, user.role)}"}
+
+    return _header

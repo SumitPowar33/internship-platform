@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.routers import auth
 
 settings = get_settings()
 
@@ -15,6 +16,11 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+# The API only returns JSON, so it may load nothing and may not be framed.
+# /docs and /redoc (Swagger UI) need scripts, so they keep the default policy.
+API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+DOC_PATHS = ("/docs", "/redoc", "/openapi.json")
+
 
 @app.middleware("http")
 async def security_headers(request, call_next):
@@ -22,7 +28,14 @@ async def security_headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if not request.url.path.startswith(DOC_PATHS):
+        response.headers["Content-Security-Policy"] = API_CSP
+    if settings.env in ("staging", "production"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
+
+
+app.include_router(auth.router)
 
 
 @app.get("/api/health")
