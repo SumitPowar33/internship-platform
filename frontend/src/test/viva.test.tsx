@@ -12,7 +12,7 @@ const questions = [
   { path: 'scores.py', start_line: 3, code: 'def save_score(path, name, score):', question: 'Why does save_score use max()?' },
 ]
 const open = {
-  status: 'open', note: '', repo: 'priya/game', commit_sha: 'a'.repeat(40), time_limit_minutes: 15,
+  status: 'open', mode: 'code', note: '', repo: 'priya/game', commit_sha: 'a'.repeat(40), time_limit_minutes: 15,
   expires_at: new Date(Date.now() + 14 * 60_000).toISOString(), questions, answers: null, ai_use: null, ai_use_note: '',
 }
 
@@ -36,6 +36,17 @@ describe('Explain your code (viva)', () => {
     const sent = calls.find((c) => c.path === '/submissions/7/viva/answer')!
     expect(sent.body).toEqual({ answers: ['Too low', 'Keeps the best score'], ai_use: 'some', ai_use_note: '' })
     expect(screen.queryByText(/AI draft score/)).not.toBeInTheDocument()
+  })
+
+  it('project viva: no code shown, the reason is explained', async () => {
+    mockFetch({ 'GET /submissions/9/viva': { ...open, mode: 'project', commit_sha: null, repo: null,
+      note: 'Your link is not a GitHub repository, so these questions are about your project and how you built it.',
+      questions: [{ path: '', start_line: 0, code: '', question: 'Which part of the dashboard was hardest?' }] } })
+    const { container } = renderAt('/viva/9', '/viva/:submissionId', <VivaPage />)
+    expect(await screen.findByLabelText('Which part of the dashboard was hardest?')).toBeInTheDocument()
+    expect(screen.getByText(/not a GitHub repository/)).toBeInTheDocument()
+    expect(container.querySelector('pre')).toBeNull()
+    expect(screen.queryByText(/line 0/)).not.toBeInTheDocument()
   })
 
   it('blocks sending after the time is up', async () => {

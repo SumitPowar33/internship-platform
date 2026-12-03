@@ -102,6 +102,14 @@ class MockLLM:
                     if target else f"In {where}, explain what these lines do and why you wrote them this way."
                 )
             return json.dumps(questions)
+        if "TASK: VIVA_PROJECT_QUESTIONS" in system:
+            task = re.search(r"Task: (.+)", last)
+            name = task.group(1).strip() if task else "this project"
+            return json.dumps([
+                f"In \"{name}\", which part was hardest to build, and how does it work?",
+                f"What is one choice you made in \"{name}\" that you would change now, and why?",
+                "How did you test it, and what result told you it was working?",
+            ])
         if "TASK: VIVA_GRADE" in system:
             pairs = dict(re.findall(r'<source title="(Snippet \d+|Answer \d+)">\s*(.*?)\s*</source>', last, flags=re.S))
             scores, notes = [], []

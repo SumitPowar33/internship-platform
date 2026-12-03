@@ -38,7 +38,7 @@ describe('Verify page', () => {
       evidence_sha256: 'f'.repeat(64), signing_key_id: '1234abcd1234abcd',
       evidence: { weeks: [
         { week: 1, task: 'Number game', url: 'https://github.com/p/g', commit: 'abcdef1234', mentor_score: 8,
-          reviewed_on: null, first_attempt: false, viva: 'answered', ai_use: 'some' },
+          reviewed_on: null, first_attempt: false, viva: 'code', ai_use: 'some' },
         { week: 2, task: 'Scores', url: 'https://p.app', commit: null, mentor_score: 9,
           reviewed_on: null, first_attempt: true, viva: null, ai_use: null },
       ] },

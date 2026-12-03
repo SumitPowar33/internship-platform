@@ -1,3 +1,4 @@
+import json
 import random
 from datetime import datetime, timedelta, timezone
 
@@ -10,7 +11,7 @@ from app.models import Enrollment, Program, Submission, Task, Track, Viva
 from app.seed import run_seed
 from app.services import repo as R
 from app.services.ai import AIProviderError
-from app.services.viva import grade_answers, write_questions
+from app.services.viva import grade_answers, write_project_questions, write_questions
 
 SHA = "a" * 40
 CODE = {
@@ -71,6 +72,60 @@ def test_pick_snippets_from_different_files():
     assert all(s.start_line >= 1 and s.code.strip() for s in snippets)
 
 
+@pytest.mark.parametrize("path,size", [
+    ("Dockerfile", 300), ("deploy/Dockerfile.prod", 300), (".github/workflows/ci.yml", 900), ("infra/main.tf", 900),
+    ("k8s/deploy.yaml", 900), ("nginx.conf", 300), ("Makefile", 200), ("analysis.ipynb", 1_500_000),
+    ("queries/report.sql", 400), ("app.R", 400),
+])
+def test_reads_devops_notebook_and_data_files(path, size):
+    assert R._is_code(path, size)
+
+
+@pytest.mark.parametrize("path", ["package.json", "pnpm-lock.yaml", ".github/dependabot.yml", "README.md", "logo.png"])
+def test_ignores_non_code_files(path):
+    assert not R._is_code(path, 500)
+
+
+def test_notebook_keeps_only_code_cells():
+    nb = {"cells": [
+        {"cell_type": "markdown", "source": ["# Title"]},
+        {"cell_type": "code", "source": ["import pandas as pd\n", "df = pd.read_csv('sales.csv')"],
+         "outputs": [{"data": {"image/png": "AAAA" * 1000}}]},
+        {"cell_type": "code", "source": ""},
+        {"cell_type": "code", "source": "df.groupby('region').sum()"},
+    ]}
+    text = R.notebook_code(json.dumps(nb))
+    assert text.startswith("# --- cell 1 ---") and "# --- cell 2 ---\ndf.groupby" in text
+    assert "Title" not in text and "AAAA" not in text
+    assert R.notebook_code("not json") is None and R.notebook_code("[]") is None
+    assert R.notebook_code(json.dumps({"cells": [{"cell_type": "markdown", "source": "x"}]})) is None
+
+
+def test_snippets_from_devops_files_have_enough_lines():
+    files = {"Dockerfile": "FROM python:3.12\nWORKDIR /app\nCOPY . .\nRUN pip install -r r.txt\nCMD [\"x\"]\n"}
+    for seed in range(10):
+        s = R.pick_snippets(files, 1, random.Random(seed))
+        assert len(s) == 1 and s[0].code.startswith("FROM")
+
+
+def test_fetch_reads_notebook_code_cells():
+    nb = json.dumps({"cells": [{"cell_type": "code", "source": "def clean(df):\n    df = df.dropna()\n    return df\n"},
+                               {"cell_type": "code", "source": "x = clean(raw)"}],
+                     "x": "y" * 70_000})
+
+    def handler(req):
+        if req.url.path.endswith("/commits/main"):
+            return httpx.Response(200, json={"sha": SHA})
+        if "/git/trees/" in req.url.path:
+            return httpx.Response(200, json={"tree": [{"type": "blob", "path": "eda.ipynb", "size": len(nb)}]})
+        if req.url.host == "raw.githubusercontent.com":
+            return httpx.Response(200, content=nb.encode())
+        return httpx.Response(200, json={"default_branch": "main"})
+
+    _, files = R.fetch_repo_code(R.RepoRef("p", "ds", None), client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert files["eda.ipynb"].startswith("# --- cell 1 ---\ndef clean(df):")
+
+
 def test_skips_vendor_and_tiny_files():
     assert not R._is_code("node_modules/x/index.js", 500)
     assert not R._is_code("app.min.js", 500)
@@ -104,11 +159,12 @@ def test_fetch_repo_code_reads_files_at_a_commit():
     assert sha == SHA and set(files) == set(CODE)
 
 
-@pytest.mark.parametrize("code,msg", [(404, "public"), (403, "busy"), (500, "error")])
-def test_fetch_repo_errors_are_friendly(code, msg):
+@pytest.mark.parametrize("code,msg,retry", [(404, "public", False), (403, "busy", True), (500, "error", True)])
+def test_fetch_repo_errors_are_friendly(code, msg, retry):
     client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(code)))
-    with pytest.raises(R.RepoError, match=msg):
+    with pytest.raises(R.RepoError, match=msg) as info:
         R.fetch_repo_code(R.RepoRef("priya", "game", None), client=client)
+    assert info.value.retry is retry
 
 
 def test_fetch_repo_without_code():
@@ -196,7 +252,7 @@ def answer(client, auth_header, who, sid, answers, ai_use="some"):
 def test_full_viva_flow_and_mentor_sees_draft(client, auth_header, world, db):
     sid = submit(client, auth_header, world)
     v = start(client, auth_header, world["student"], sid).json()
-    assert v["status"] == "open" and len(v["questions"]) == 3 and v["commit_sha"] == SHA
+    assert v["status"] == "open" and v["mode"] == "code" and len(v["questions"]) == 3 and v["commit_sha"] == SHA
     assert v["ai_score"] is None
     assert db.get(Submission, sid).commit_sha == SHA
     again = start(client, auth_header, world["student"], sid).json()
@@ -241,18 +297,53 @@ def test_ai_use_must_be_stated(client, auth_header, world):
     assert r.status_code == 422
 
 
-def test_non_github_link_is_unsupported(client, auth_header, world):
+def test_non_github_link_gets_a_project_viva(client, auth_header, world):
     sid = submit(client, auth_header, world, url="https://my-game.netlify.app")
     v = start(client, auth_header, world["student"], sid).json()
-    assert v["status"] == "unsupported" and "GitHub" in v["note"]
-    assert answer(client, auth_header, world["student"], sid, ["a"]).status_code == 409
+    assert v["status"] == "open" and v["mode"] == "project" and "not a GitHub repository" in v["note"]
+    assert len(v["questions"]) == 3 and world["task"].title in v["questions"][0]["question"]
+    assert all(q["code"] == "" for q in v["questions"])
+    done = answer(client, auth_header, world["student"], sid, ["I built the score board with a sorted list."] * 3).json()
+    assert done["status"] == "answered"
+    staff = client.get(f"/api/submissions/{sid}/viva", headers=auth_header(world["mentor"])).json()
+    assert isinstance(staff["ai_score"], int)
+
+
+@pytest.mark.parametrize("problem", ["We could not find this repository. Is it public?",
+                                     "We could not find code files in this repository."])
+def test_private_or_empty_repo_falls_back_to_project_questions(client, auth_header, world, monkeypatch, problem):
+    sid = submit(client, auth_header, world)
+
+    def fail(ref):
+        raise R.RepoError(problem)
+
+    monkeypatch.setattr(viva_router, "fetch_repo_code", fail)
+    v = start(client, auth_header, world["student"], sid).json()
+    assert v["status"] == "open" and v["mode"] == "project" and problem in v["note"] and v["repo"] == "priya/game"
+
+
+def test_repo_without_snippets_falls_back(client, auth_header, world, monkeypatch):
+    sid = submit(client, auth_header, world)
+    monkeypatch.setattr(viva_router, "fetch_repo_code", lambda ref: (SHA, {"a.py": "x = 1"}))
+    v = start(client, auth_header, world["student"], sid).json()
+    assert v["mode"] == "project" and "enough code" in v["note"]
+
+
+def test_project_questions_survive_bad_model_output(monkeypatch):
+    class Bad:
+        def complete(self, *a, **k):
+            return "sorry"
+
+    monkeypatch.setattr("app.services.viva.get_llm", lambda: Bad())
+    qs = write_project_questions("Sales dashboard", "Build it", "Link", "", "https://x.app")
+    assert len(qs) == 3 and "Sales dashboard" in qs[0]["question"] and qs[0]["context"].startswith("Task:")
 
 
 def test_github_failure_can_be_retried(client, auth_header, world, monkeypatch):
     sid = submit(client, auth_header, world)
 
     def down(ref):
-        raise R.RepoError("GitHub could not be reached. Try again in a few minutes.")
+        raise R.RepoError("GitHub could not be reached. Try again in a few minutes.", retry=True)
 
     monkeypatch.setattr(viva_router, "fetch_repo_code", down)
     v = start(client, auth_header, world["student"], sid).json()

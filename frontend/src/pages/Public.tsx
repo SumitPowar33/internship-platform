@@ -136,7 +136,7 @@ function Evidence({ data }: { data: VerifyOut }) {
                 <td><a href={w.url} target="_blank" rel="noopener noreferrer nofollow">{w.task}</a>
                   {w.commit && <span className="muted"> @{w.commit.slice(0, 7)}</span>}</td>
                 <td>{w.mentor_score ?? '–'}/10{w.first_attempt ? '' : ' (resubmitted)'}</td>
-                <td>{w.viva ? 'Answered' : '–'}</td>
+                <td>{w.viva === 'code' ? 'Code' : w.viva === 'project' ? 'Project' : '–'}</td>
                 <td>{w.ai_use ? AI_USE_SHORT[w.ai_use] : '–'}</td>
               </tr>
             ))}

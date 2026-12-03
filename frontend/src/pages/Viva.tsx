@@ -5,6 +5,7 @@ import { useApi } from '../useApi'
 
 export type Viva = {
   status: 'open' | 'answered' | 'unsupported' | 'failed'
+  mode: 'code' | 'project'
   note: string
   repo: string | null
   commit_sha: string | null
@@ -89,10 +90,11 @@ export function VivaPage() {
     return (
       <div className="stack">
         <h1>Explain your code</h1>
-        <p>We pick 3 short pieces of code from the GitHub repo you submitted and ask what each one does.
-          You get {viva?.time_limit_minutes ?? 15} minutes and one attempt. Answer in your own words; your mentor reads your answers with your project.</p>
+        <p>You answer 3 short questions about the work you submitted. You get {viva?.time_limit_minutes ?? 15} minutes
+          and one attempt. Answer in your own words; your mentor reads your answers with your project.</p>
         <ul className="small muted">
-          <li>Questions come from the exact commit you submitted, so your mentor reviews the same code.</li>
+          <li>GitHub repo: the questions are about real pieces of your code (also notebooks, Dockerfiles, YAML and Terraform), from the exact commit you submitted.</li>
+          <li>Live site, dashboard, report or private repo: the questions are about how you built it and the choices you made.</li>
           <li>You also tell us honestly how much AI helped. Using AI is allowed; hiding it is not.</li>
           <li>The AI never approves or rejects. Your mentor decides.</li>
         </ul>
@@ -121,7 +123,7 @@ export function VivaPage() {
         <p className="alert ok">Your mentor will read your answers with your project. AI use: {AI_USE[viva.ai_use ?? 'none']}.</p>
         {viva.questions.map((q, i) => (
           <section key={i} className="card stack" style={{ gap: 6 }}>
-            <span className="small muted">{q.path} · line {q.start_line}</span>
+            {q.path && <span className="small muted">{q.path} · line {q.start_line}</span>}
             <strong>{q.question}</strong>
             <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{viva.answers?.[i]}</p>
           </section>
@@ -140,11 +142,12 @@ export function VivaPage() {
         <span className={expired ? 'chip warn' : 'chip gray'} aria-live="polite">{expired ? 'Time is up' : `${mm} left`}</span>
       </div>
       {viva.commit_sha && <span className="small muted">Commit {viva.commit_sha.slice(0, 7)}</span>}
+      {viva.mode === 'project' && viva.note && <p className="alert info small" style={{ margin: 0 }}>{viva.note}</p>}
       {error && <p className="alert" role="alert">{error}</p>}
       {viva.questions.map((q, i) => (
         <section key={i} className="card stack" style={{ gap: 6 }}>
-          <span className="small muted">{q.path} · line {q.start_line}</span>
-          <pre className="code" style={{ overflowX: 'auto', margin: 0 }}><code>{q.code}</code></pre>
+          {q.path && <span className="small muted">{q.path} · line {q.start_line}</span>}
+          {q.code && <pre className="code" style={{ overflowX: 'auto', margin: 0 }}><code>{q.code}</code></pre>}
           <label htmlFor={`a-${i}`}><strong>{q.question}</strong></label>
           <textarea id={`a-${i}`} required maxLength={1500} value={answers[i] ?? ''}
             onChange={(e) => setAnswers((a) => a.map((x, j) => (j === i ? e.target.value : x)))} />
@@ -173,10 +176,11 @@ export function VivaReview({ submissionId }: { submissionId: number }) {
   if (data.status !== 'answered') return <p className="small muted">Viva: {data.status}{data.note ? ` (${data.note})` : ''}</p>
   return (
     <div className="stack" style={{ gap: 6 }}>
+      <span className="small muted">{data.mode === 'project' ? 'Project viva (no readable code)' : `Code viva on ${data.repo} @${data.commit_sha?.slice(0, 7)}`}</span>
       {data.questions.map((q, i) => (
         <div key={i} className="stack" style={{ gap: 4 }}>
-          <span className="small muted">{q.path} · line {q.start_line}</span>
-          <pre className="code" style={{ overflowX: 'auto', margin: 0 }}><code>{q.code}</code></pre>
+          {q.path && <span className="small muted">{q.path} · line {q.start_line}</span>}
+          {q.code && <pre className="code" style={{ overflowX: 'auto', margin: 0 }}><code>{q.code}</code></pre>}
           <strong className="small">{q.question}</strong>
           <p className="small" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{data.answers?.[i]}</p>
         </div>

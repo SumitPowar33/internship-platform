@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_current_user, require_role
-from app.models import Enrollment, Submission, User, Viva
+from app.models import Enrollment, Submission, Task, User, Viva
 from app.services.ai import AIProviderError
 from app.services.repo import RepoError, fetch_repo_code, parse_github_url, pick_snippets
 from app.services.viva import (
@@ -18,6 +18,7 @@ from app.services.viva import (
     QUESTION_COUNT,
     TIME_LIMIT_MINUTES,
     grade_answers,
+    write_project_questions,
     write_questions,
 )
 
@@ -33,6 +34,7 @@ class VivaQuestionOut(BaseModel):
 
 class VivaOut(BaseModel):
     status: str
+    mode: str  # code: questions on snippets of the repo; project: questions on the work itself
     note: str
     repo: str | None
     commit_sha: str | None
@@ -75,7 +77,7 @@ def _load(db: Session, submission_id: int, user: User) -> tuple[Submission, Enro
 def _out(v: Viva, staff: bool) -> VivaOut:
     expires = v.started_at + timedelta(minutes=TIME_LIMIT_MINUTES) if v.status == "open" else None
     return VivaOut(
-        status=v.status, note=v.note, repo=v.repo, commit_sha=v.commit_sha, expires_at=expires,
+        status=v.status, mode="code" if v.commit_sha else "project", note=v.note, repo=v.repo, commit_sha=v.commit_sha, expires_at=expires,
         questions=[VivaQuestionOut(**q) for q in v.questions], answers=v.answers, ai_use=v.ai_use,
         ai_use_note=v.ai_use_note,
         ai_score=v.ai_score if staff else None, ai_feedback=v.ai_feedback if staff else None,
@@ -106,23 +108,33 @@ def start_viva(submission_id: int, user: User = Depends(require_role("student"))
         db.flush()
 
     ref = parse_github_url(sub.url)
-    if ref is None:
-        v = Viva(submission_id=sub.id, status="unsupported", questions=[],
-                 note="The code viva works with public GitHub repository links. Your mentor will review this link normally.")
-    else:
-        try:
-            sha, files = fetch_repo_code(ref)
-            snippets = pick_snippets(files, QUESTION_COUNT)
-            if not snippets:
-                raise RepoError("We could not find enough code to ask about.")
-            questions = write_questions(snippets)
-        except (RepoError, AIProviderError) as exc:
-            msg = str(exc) if isinstance(exc, RepoError) else "The AI is not available right now. Try again soon."
-            v = Viva(submission_id=sub.id, status="failed", questions=[], note=msg, repo=ref.full_name)
+    task = db.get(Task, sub.task_id)
+
+    def project_viva(note: str) -> Viva:
+        questions = write_project_questions(task.title, task.brief, task.deliverables, sub.notes, sub.url)
+        return Viva(submission_id=sub.id, status="open", questions=questions, note=note,
+                    repo=ref.full_name if ref else None, started_at=_now())
+
+    try:
+        if ref is None:
+            v = project_viva("Your link is not a GitHub repository, so these questions are about your project and how you built it.")
         else:
-            v = Viva(submission_id=sub.id, status="open", questions=questions, repo=ref.full_name, commit_sha=sha,
-                     started_at=_now())
-            sub.commit_sha = sha
+            try:
+                sha, files = fetch_repo_code(ref)
+                snippets = pick_snippets(files, QUESTION_COUNT)
+                if not snippets:
+                    raise RepoError("We could not find enough code to ask about.")
+            except RepoError as exc:
+                if exc.retry:
+                    raise
+                v = project_viva(f"{exc} So these questions are about your project instead.")
+            else:
+                v = Viva(submission_id=sub.id, status="open", questions=write_questions(snippets), repo=ref.full_name,
+                         commit_sha=sha, started_at=_now())
+                sub.commit_sha = sha
+    except (RepoError, AIProviderError) as exc:
+        msg = str(exc) if isinstance(exc, RepoError) else "The AI is not available right now. Try again soon."
+        v = Viva(submission_id=sub.id, status="failed", questions=[], note=msg, repo=ref.full_name if ref else None)
     db.add(v)
     db.commit()
     db.refresh(v)

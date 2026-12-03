@@ -88,7 +88,7 @@ def collect(db: Session, enrollment: Enrollment, code: str, issued_at: datetime)
             "mentor_score": sub.score,
             "reviewed_on": _iso(sub.reviewed_at),
             "first_attempt": attempts == sub.id,
-            "viva": "answered" if viva and viva.status == "answered" else None,
+            "viva": ("code" if viva.commit_sha else "project") if viva and viva.status == "answered" else None,
             "ai_use": viva.ai_use if viva and viva.status == "answered" else None,
         })
     return {

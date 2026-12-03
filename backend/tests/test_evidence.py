@@ -42,7 +42,7 @@ def test_claim_freezes_and_signs_evidence(client, auth_header, world, db):  # no
     weeks = body["evidence"]["weeks"]
     assert [w["week"] for w in weeks] == [1, 2]
     assert weeks[0] == {**weeks[0], "task": tasks[0].title, "commit": SHA, "mentor_score": 8,
-                        "first_attempt": False, "viva": "answered", "ai_use": "some"}
+                        "first_attempt": False, "viva": "code", "ai_use": "some"}
     assert weeks[1]["viva"] is None and weeks[1]["first_attempt"] is True
     assert "ai_score" not in str(body["evidence"]) and "hint" not in str(body["evidence"])  # AI hint is not evidence
     assert world["student"].email not in str(body)

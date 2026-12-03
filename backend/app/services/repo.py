@@ -5,6 +5,7 @@ api.github.com and raw.githubusercontent.com (never a host taken from user input
 timeouts, a cap on files and bytes, and no credentials. Repository content is untrusted data.
 """
 
+import json
 import random
 import re
 from dataclasses import dataclass
@@ -15,18 +16,33 @@ import httpx
 GITHUB_LINK = re.compile(r"^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})(?:/tree/([A-Za-z0-9._/-]{1,100}))?/?$")
 CODE_EXTENSIONS = {
     ".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".go", ".rb", ".php", ".cs", ".c", ".cpp", ".kt",
-    ".swift", ".rs", ".sql", ".sh", ".html", ".css", ".ipynb", ".dart", ".scala",
+    ".swift", ".rs", ".sql", ".sh", ".html", ".css", ".ipynb", ".dart", ".scala", ".r", ".vue", ".svelte",
+    ".ps1", ".m", ".jl",
+    # DevOps and infrastructure (DevOps & Cloud, Cybersecurity tracks)
+    ".yml", ".yaml", ".tf", ".hcl", ".conf", ".nginx", ".toml", ".ini", ".j2", ".bicep", ".rules",
 }
+CODE_FILE_NAMES = {"dockerfile", "makefile", "jenkinsfile", "procfile", "vagrantfile", "caddyfile", "nginx.conf"}
+NOT_CODE = {"package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "poetry.lock", ".pre-commit-config.yaml",
+            "dependabot.yml", "mkdocs.yml", ".prettierrc.yaml", "pubspec.lock"}
 SKIP_DIRS = ("node_modules/", "vendor/", "dist/", "build/", ".venv/", "venv/", "__pycache__/", ".git/",
              "migrations/", "test/", "tests/", "__tests__/", "coverage/", ".next/")
 MAX_FILE_BYTES = 60_000
+MAX_NOTEBOOK_BYTES = 2_000_000  # notebooks carry outputs and images; we keep only the code cells
 MAX_CANDIDATE_FILES = 40
 SNIPPET_LINES = 12
 TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 
 
 class RepoError(Exception):
-    """The repository cannot be used for a viva (message is safe to show the student)."""
+    """The repository cannot be used for a viva (message is safe to show the student).
+
+    `retry` is True for passing problems (GitHub busy or down); otherwise the viva falls back to
+    questions about the project itself.
+    """
+
+    def __init__(self, message: str, retry: bool = False):
+        super().__init__(message)
+        self.retry = retry
 
 
 @dataclass
@@ -68,13 +84,13 @@ def _get_json(client: httpx.Client, url: str) -> dict:
     try:
         r = client.get(url)
     except httpx.HTTPError as exc:
-        raise RepoError("GitHub could not be reached. Try again in a few minutes.") from exc
+        raise RepoError("GitHub could not be reached. Try again in a few minutes.", retry=True) from exc
     if r.status_code == 404:
         raise RepoError("We could not find this repository. Is it public?")
     if r.status_code in (403, 429):
-        raise RepoError("GitHub is busy right now. Try again in a few minutes.")
+        raise RepoError("GitHub is busy right now. Try again in a few minutes.", retry=True)
     if r.status_code != 200:
-        raise RepoError("GitHub returned an error. Try again later.")
+        raise RepoError("GitHub returned an error. Try again later.", retry=True)
     try:
         return r.json()
     except ValueError as exc:
@@ -83,11 +99,37 @@ def _get_json(client: httpx.Client, url: str) -> dict:
 
 def _is_code(path: str, size: int) -> bool:
     lower = path.lower()
+    name = lower.rsplit("/", 1)[-1]
     if any(lower.startswith(d) or f"/{d}" in lower for d in SKIP_DIRS):
         return False
-    if lower.endswith((".min.js", ".lock", "-lock.json")) or size > MAX_FILE_BYTES or size < 80:
+    if name in NOT_CODE or lower.endswith((".min.js", ".lock", "-lock.json")) or size < 80:
         return False
-    return any(lower.endswith(ext) for ext in CODE_EXTENSIONS)
+    limit = MAX_NOTEBOOK_BYTES if lower.endswith(".ipynb") else MAX_FILE_BYTES
+    if size > limit:
+        return False
+    return name in CODE_FILE_NAMES or name.startswith("dockerfile.") or any(lower.endswith(ext) for ext in CODE_EXTENSIONS)
+
+
+def notebook_code(raw: str) -> str | None:
+    """Keep only the code cells of a Jupyter notebook, with a marker line per cell."""
+    try:
+        nb = json.loads(raw)
+    except ValueError:
+        return None
+    cells = nb.get("cells") if isinstance(nb, dict) else None
+    if not isinstance(cells, list):
+        return None
+    parts, n = [], 0
+    for cell in cells:
+        if not isinstance(cell, dict) or cell.get("cell_type") != "code":
+            continue
+        src = cell.get("source", "")
+        text = "".join(src) if isinstance(src, list) else str(src)
+        if not text.strip():
+            continue
+        n += 1
+        parts.append(f"# --- cell {n} ---\n{text.rstrip()}")
+    return "\n\n".join(parts) if parts else None
 
 
 def pick_snippets(files: dict[str, str], count: int = 3, rng: random.Random | None = None) -> list[Snippet]:
@@ -99,15 +141,16 @@ def pick_snippets(files: dict[str, str], count: int = 3, rng: random.Random | No
     for path in paths:
         lines = files[path].splitlines()
         starts = [i for i, line in enumerate(lines)
-                  if re.match(r"\s*(def |class |function |async |export |const \w+ = \(|public |private |@app\.|router\.)", line)]
+                  if re.match(r"\s*(def |class |function |async |export |const \w+ = \(|public |private |@app\.|router\.|"
+                           r"FROM |RUN |resource \"|module \"|jobs:|services:|- name:|location |server \{|"
+                           r"SELECT |CREATE |WITH |# --- cell )", line)]
         if not starts:
             starts = [i for i, line in enumerate(lines) if line.strip() and not line.strip().startswith(("#", "//", "import ", "from "))]
+        starts = [i for i in starts if sum(1 for line in lines[i:i + SNIPPET_LINES] if line.strip()) >= 3]
         if not starts:
             continue
         start = rng.choice(starts)
         block = lines[start:start + SNIPPET_LINES]
-        if sum(1 for line in block if line.strip()) < 3:
-            continue
         snippets.append(Snippet(path=path, start_line=start + 1, code="\n".join(block).rstrip()))
         if len(snippets) == count:
             break
@@ -135,8 +178,15 @@ def fetch_repo_code(ref: RepoRef, client: httpx.Client | None = None) -> tuple[s
             r = client.get(raw)
         except httpx.HTTPError:
             continue
-        if r.status_code == 200 and len(r.content) <= MAX_FILE_BYTES:
-            files[item["path"]] = r.content.decode("utf-8", errors="replace")
+        if r.status_code != 200:
+            continue
+        text = r.content.decode("utf-8", errors="replace")
+        if item["path"].lower().endswith(".ipynb"):
+            text = notebook_code(text) if len(r.content) <= MAX_NOTEBOOK_BYTES else None
+        elif len(r.content) > MAX_FILE_BYTES:
+            text = None
+        if text and len(text) <= MAX_FILE_BYTES:
+            files[item["path"]] = text
         if len(files) >= 12:
             break
     if not files:
