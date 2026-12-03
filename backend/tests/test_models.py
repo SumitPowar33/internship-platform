@@ -22,6 +22,7 @@ from app.models import (
 from tests.conftest import alembic_config
 
 ALL_TABLES = {
+    "resources", "resource_progress",
     "users", "tracks", "programs", "tasks", "test_questions", "test_attempts", "enrollments",
     "submissions", "certificates", "knowledge_docs", "knowledge_chunks", "quizzes",
     "quiz_questions", "quiz_attempts", "ai_messages", "audit_logs",

@@ -268,3 +268,40 @@ class AuditLog(TimestampMixin, Base):
     action: Mapped[str] = mapped_column(String(80))
     entity: Mapped[str] = mapped_column(String(80))
     entity_id: Mapped[int | None] = mapped_column(Integer)
+
+
+RESOURCE_KINDS = ("video", "cheat_sheet", "pdf", "practice", "link")
+
+
+class Resource(TimestampMixin, Base):
+    """A study link for a track (and optionally a week). Links only: no file uploads."""
+
+    __tablename__ = "resources"
+    __table_args__ = (
+        CheckConstraint(_in("kind", RESOURCE_KINDS), name="ck_resources_kind"),
+        CheckConstraint("url LIKE 'https://%'", name="ck_resources_https"),
+        CheckConstraint("week_no IS NULL OR week_no > 0", name="ck_resources_week"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    week_no: Mapped[int | None] = mapped_column(Integer, index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(200))
+    url: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    minutes: Mapped[int | None] = mapped_column(Integer)
+    pages: Mapped[int | None] = mapped_column(Integer)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    added_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    knowledge_doc_id: Mapped[int | None] = mapped_column(ForeignKey("knowledge_docs.id", ondelete="SET NULL"))
+
+
+class ResourceProgress(Base):
+    __tablename__ = "resource_progress"
+    __table_args__ = (UniqueConstraint("user_id", "resource_id", name="uq_resource_progress"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    resource_id: Mapped[int] = mapped_column(ForeignKey("resources.id", ondelete="CASCADE"), index=True)
+    done_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
