@@ -305,3 +305,26 @@ class ResourceProgress(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     resource_id: Mapped[int] = mapped_column(ForeignKey("resources.id", ondelete="CASCADE"), index=True)
     done_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+NOTIFICATION_KINDS = (
+    "program_started", "week_unlocked", "feedback_received", "changes_requested",
+    "certificate_ready", "quiz_published",
+)
+
+
+class Notification(TimestampMixin, Base):
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint(_in("kind", NOTIFICATION_KINDS), name="ck_notifications_kind"),
+        UniqueConstraint("user_id", "dedupe_key", name="uq_notifications_dedupe"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    link: Mapped[str] = mapped_column(String(300), default="", server_default="")  # in-app path, e.g. /tasks/12
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", index=True)
+    dedupe_key: Mapped[str | None] = mapped_column(String(120))  # stops the same notice being sent twice

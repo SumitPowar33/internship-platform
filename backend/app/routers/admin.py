@@ -31,6 +31,7 @@ from app.schemas.auth import UserOut
 from app.schemas.learning import EnrollmentOut
 from app.security import hash_password
 from app.services.audit import audit
+from app.services.notify import notify_many
 
 admin_only = require_role("admin")
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -500,6 +501,13 @@ class AdminQuizOut(BaseModel):
     attempts: int = 0
 
 
+def _announce_quiz(db: Session, quiz: Quiz) -> None:
+    students = list(db.scalars(select(User.id).where(User.role == "student", User.is_active.is_(True))))
+    notify_many(db, students, "quiz_published", f"New free quiz: {quiz.title}",
+                quiz.prize_text or "Free to enter. One attempt.", link=f"/quizzes/{quiz.id}",
+                dedupe_key=f"quiz:{quiz.id}")
+
+
 def _quiz_out(db: Session, quiz: Quiz) -> AdminQuizOut:
     out = AdminQuizOut.model_validate(quiz)
     out.question_count = db.scalar(select(func.count()).select_from(QuizQuestion).where(QuizQuestion.quiz_id == quiz.id))
@@ -520,6 +528,8 @@ def create_quiz(data: QuizIn, admin: User = Depends(admin_only), db: Session = D
     db.add_all(QuizQuestion(quiz_id=quiz.id, text=q.text, options=q.options, correct_index=q.correct_index)
                for q in data.questions)
     audit(db, admin, "quiz.create", "quiz", quiz.id)
+    if quiz.is_published:
+        _announce_quiz(db, quiz)
     db.commit()
     return _quiz_out(db, quiz)
 
@@ -532,5 +542,7 @@ def update_quiz(quiz_id: int, data: QuizUpdateIn, admin: User = Depends(admin_on
         db.rollback()
         raise HTTPException(422, "The quiz must end after it starts")
     audit(db, admin, "quiz.update", "quiz", quiz.id)
+    if quiz.is_published:
+        _announce_quiz(db, quiz)
     db.commit()
     return _quiz_out(db, quiz)

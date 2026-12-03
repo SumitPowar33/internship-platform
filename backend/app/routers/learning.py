@@ -20,6 +20,7 @@ from app.schemas.learning import (
     TaskOut,
 )
 from app.services.audit import audit
+from app.services.notify import notify
 from app.services.payments import get_payment_provider
 from app.services.progress import current_week, is_unlocked
 
@@ -178,5 +179,8 @@ def activate_enrollment(
     e.start_date = data.start_date or date.today()
     e.unlock_all = data.unlock_all
     audit(db, admin, "enrollment.activate", "enrollment", e.id)
+    notify(db, e.user_id, "program_started", "Your program has started",
+           "Payment confirmed. Week 1 is open: open your dashboard to see this week's task.",
+           link=f"/learn/{e.id}", dedupe_key=f"started:{e.id}")
     db.commit()
     return enrollment_out(db, e)

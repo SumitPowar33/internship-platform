@@ -14,6 +14,7 @@ from app.models import Enrollment, Program, Submission, Task, Track, User
 from app.routers.learning import enrollment_out
 from app.schemas.learning import EnrollmentOut, SubmissionOut
 from app.services.audit import audit
+from app.services.notify import notify
 
 router = APIRouter(prefix="/api", tags=["mentor"])
 
@@ -119,9 +120,19 @@ def review(
     sub.reviewed_at = datetime.now(timezone.utc)
     audit(db, reviewer, f"submission.{data.decision}", "submission", sub.id)
     db.flush()
+    task = db.get(Task, sub.task_id)
+    if data.decision == "approved":
+        notify(db, e.user_id, "feedback_received", f"Week {task.week_no} approved: {data.score}/10",
+               "Your mentor approved your work. Read the feedback.", link=f"/learn/{e.id}")
+    else:
+        notify(db, e.user_id, "changes_requested", f"Week {task.week_no}: changes requested",
+               "Your mentor asked for changes. Read the feedback and submit again.", link=f"/learn/{e.id}")
     if data.decision == "approved" and e.status == "active" and _all_tasks_approved(db, e):
         e.status = "completed"
         audit(db, reviewer, "enrollment.complete", "enrollment", e.id)
+        notify(db, e.user_id, "certificate_ready", "Your certificate is ready",
+               "Every task is approved. Claim your certificate and share it.",
+               link="/certificates", dedupe_key=f"cert:{e.id}")
     db.commit()
     db.refresh(sub)
     return ReviewOut(submission=SubmissionOut.model_validate(sub), enrollment_status=e.status)
