@@ -29,16 +29,26 @@
 - [x] 16. Docs: `docs/03-ui-design.md`, `docs/04-ai-design.md`, `docs/05-marketing-plan.md`.
 
 ## Next (build in this order; each item with its tests)
+23. Own-your-code viva (F63) + AI-use honesty (F71): after a GitHub submission, the server fetches the repo (GitHub API only, size and time limits, commit SHA recorded), picks 3 real code snippets, the AI writes questions, the student answers within 15 minutes (one attempt), states how they used AI, and the AI drafts a score for the mentor. The mentor decides. Built in the 3 Dec live session.
+24. Evidence-backed certificate (F64): at claim time the certificate stores evidence per week (task, repo link, commit SHA, mentor score, viva score, AI-use), hashed and signed with Ed25519; the public verify page shows the evidence and checks the signature; public key at `/api/public/evidence-key`. Built in the 3 Dec live session.
 18. Gamification (F23, F24): XP for approved tasks, quizzes and resources done; daily streak; skill badges; shown on dashboard. No money or prizes tied to streaks.
 19. Public project portfolio page (F36): `/p/<handle>` lists the student's approved projects with mentor scores and certificate links; off by default, student turns it on; no email, DOB or guardian data shown.
 20. Mentor view of each student's progress (F42), students rate each task and resource 1–5 (F62), dark mode (F53).
 21. Community and live: doubt forum with upvotes, mentors can mark an answer (F31); live class schedule with join links (F29, links only, no video hosting); installable web app with push notifications (F27, Web Push with VAPID keys, free).
 
+25. Virtual company sprints (F65): squads of 4 in one GitHub repo (branch protection, PR template), AI product manager writes tickets from the week's task, rotating peer review counted in scores, mentor as tech lead.
+26. Grading fairness (F70): 5% of reviews silently double-reviewed; per-mentor leniency/harshness and turnaround stats for admins; mentor improvement score.
+27. Ask my portfolio (F68): opt-in per student; recruiter chat answers only from that student's verified evidence (RAG over certificate evidence + mentor feedback), always citing commits; rate-limited, no personal data.
+28. Your own project in 3D (F67): build a simple architecture model (pages → API → database) from the repo files fetched for the viva and show it in the Concept Lab viewer.
+29. Skill-graph adaptive tasks (F72): per-skill scores from test, reviews and viva; suggest an alternative next task from a pool; mentor approves before it replaces the default.
+
 ### After launch (needs Sumit: company registration, paid services or legal text)
+- Review-time guarantee (F69): automatic partial refund via Razorpay if no review in 72 h, public stats page.
+- Break-and-fix incident labs (F66): isolated sandbox per student (paid servers), injected faults, timed debugging.
 Razorpay payments (F47), GST invoices (F49), download my data + delete account (F60, can be built earlier if time allows), coupons/referrals (F48), refund flow (F50), Google/OTP login (F3), Hindi + Marathi (F52), plagiarism check (F56), and the "Later" items in the feature checklist.
 
 ### Feature checklist and screen designs
-- Feature numbers (F1–F62) come from Sumit's feature checklist (3 Dec 2026). He chose 41 of 62: every Must plus the Should items planned for MVP or Staging.
+- Feature numbers (F1–F72) come from Sumit's feature checklist (3 Dec 2026). He chose 41 of the first 62, then added all 10 unique features F63–F72 (51 in total).
 - Screen designs (3 Dec 2026, phone, 390 px): Home, Free skill test, Student dashboard, AI mentor, Certificate, Concept Lab, 3D concept viewer, AR in your room, RAG explained in 3D, Resources library. Look: charcoal `#1F2937` with orange accent `#F97316` (text links `#C2410C`), background `#F7F6F3`, Space Grotesk headings, Inter body text, 12–16 px rounded corners, 44 px minimum touch targets, bottom tab bar on phones.
 
 ## Blocked

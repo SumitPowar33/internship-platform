@@ -175,6 +175,7 @@ class Submission(TimestampMixin, Base):
     feedback: Mapped[str | None] = mapped_column(Text)
     reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    commit_sha: Mapped[str | None] = mapped_column(String(40))  # set when the viva fetches the repo
 
 
 class Certificate(Base):
@@ -187,6 +188,11 @@ class Certificate(Base):
     )
     issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Evidence-backed certificate (F64): what the student did, frozen and signed at issue time.
+    evidence: Mapped[dict | None] = mapped_column(JSONB)
+    evidence_sha256: Mapped[str | None] = mapped_column(String(64))
+    signature: Mapped[str | None] = mapped_column(String(200))  # Ed25519, base64
+    signing_key_id: Mapped[str | None] = mapped_column(String(32))
 
 
 class KnowledgeDoc(TimestampMixin, Base):
@@ -351,3 +357,33 @@ class Concept(TimestampMixin, Base):
     supports_ar: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     supports_vr: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+VIVA_STATUSES = ("open", "answered", "unsupported", "failed")
+AI_USE_LEVELS = ("none", "some", "most")
+
+
+class Viva(Base):
+    """Own-your-code viva (F63) for one submission, plus the student's AI-use statement (F71)."""
+
+    __tablename__ = "vivas"
+    __table_args__ = (
+        CheckConstraint(_in("status", VIVA_STATUSES), name="ck_vivas_status"),
+        CheckConstraint(f"ai_use IS NULL OR {_in('ai_use', AI_USE_LEVELS)}", name="ck_vivas_ai_use"),
+        CheckConstraint("ai_score IS NULL OR ai_score BETWEEN 0 AND 10", name="ck_vivas_score"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"), unique=True)
+    status: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str] = mapped_column(Text, default="", server_default="")  # why unsupported/failed
+    repo: Mapped[str | None] = mapped_column(String(200))
+    commit_sha: Mapped[str | None] = mapped_column(String(40))
+    questions: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # [{path, start_line, code, question}]
+    answers: Mapped[list[str] | None] = mapped_column(JSONB)
+    ai_use: Mapped[str | None] = mapped_column(String(8))
+    ai_use_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    ai_score: Mapped[int | None] = mapped_column(Integer)  # draft for the mentor; never a final grade
+    ai_feedback: Mapped[str] = mapped_column(Text, default="", server_default="")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

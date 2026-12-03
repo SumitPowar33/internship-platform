@@ -90,6 +90,36 @@ class MockLLM:
                 }
                 for i in range(count)
             ])
+        if "TASK: VIVA_QUESTIONS" in system:
+            blocks = re.findall(r'<source title="([^"]*)">\s*(.*?)\s*</source>', last, flags=re.S)
+            questions = []
+            for title, code in blocks:
+                name = re.search(r"(?:def|class|function)\s+([A-Za-z_]\w*)|const\s+([A-Za-z_]\w*)\s*=", code)
+                target = next((g for g in (name.groups() if name else ()) if g), None)
+                where = title.split(" · ", 1)[-1]
+                questions.append(
+                    f"In {where}, explain step by step what `{target}` does and what happens if its input is empty or wrong."
+                    if target else f"In {where}, explain what these lines do and why you wrote them this way."
+                )
+            return json.dumps(questions)
+        if "TASK: VIVA_GRADE" in system:
+            pairs = dict(re.findall(r'<source title="(Snippet \d+|Answer \d+)">\s*(.*?)\s*</source>', last, flags=re.S))
+            scores, notes = [], []
+            for i in range(1, 20):
+                code, answer = pairs.get(f"Snippet {i}"), pairs.get(f"Answer {i}")
+                if code is None:
+                    break
+                ids = {w.lower() for w in re.findall(r"[A-Za-z_]\w{2,}", code)} - {"def", "return", "self", "the", "and", "for"}
+                words = re.findall(r"[A-Za-z_]\w*", answer or "")
+                overlap = len(ids & {w.lower() for w in words}) / max(1, min(len(ids), 6))
+                length = min(len(words) / 25, 1.0)
+                score = round(10 * (0.6 * min(overlap, 1.0) + 0.4 * length))
+                scores.append(score)
+                notes.append(f"Answer {i}: " + ("clear and specific." if score >= 7 else
+                                                 "partly explained; ask a follow-up." if score >= 4 else
+                                                 "does not explain the code; ask the student to walk through it live."))
+            total = round(sum(scores) / len(scores)) if scores else 0
+            return json.dumps({"score": total, "feedback": " ".join(notes)})
         if "TASK: FEEDBACK_DRAFT" in system:
             return (
                 "Draft feedback (edit before sending):\n"

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import require_role
-from app.models import Enrollment, Program, Submission, Task, Track, User
+from app.models import Enrollment, Program, Submission, Task, Track, User, Viva
 from app.routers.learning import enrollment_out
 from app.schemas.learning import EnrollmentOut, SubmissionOut
 from app.services.audit import audit
@@ -30,6 +30,9 @@ class QueueItemOut(BaseModel):
     notes: str
     attempt_no: int
     submitted_at: datetime
+    viva_status: str | None = None  # open | answered | unsupported | failed, or None if not started
+    viva_ai_score: int | None = None  # AI draft; the mentor decides
+    ai_use: str | None = None  # student's own statement: none | some | most
 
 
 class ReviewIn(BaseModel):
@@ -79,7 +82,11 @@ def review_queue(reviewer: User = Depends(require_role("mentor", "admin")), db: 
             select(func.count()).select_from(Submission)
             .where(Submission.enrollment_id == e.id, Submission.task_id == task.id, Submission.id <= sub.id)
         )
+        viva = db.query(Viva).filter(Viva.submission_id == sub.id).one_or_none()
         items.append(QueueItemOut(
+            viva_status=viva.status if viva else None,
+            viva_ai_score=viva.ai_score if viva else None,
+            ai_use=viva.ai_use if viva else None,
             submission_id=sub.id,
             enrollment_id=e.id,
             student_name=student.name,

@@ -1,0 +1,144 @@
+"""Read a student's public GitHub repository for the code viva.
+
+Safety: only https://github.com/<owner>/<repo> links are accepted, and the server only ever calls
+api.github.com and raw.githubusercontent.com (never a host taken from user input), with short
+timeouts, a cap on files and bytes, and no credentials. Repository content is untrusted data.
+"""
+
+import random
+import re
+from dataclasses import dataclass
+from urllib.parse import quote, urlsplit
+
+import httpx
+
+GITHUB_LINK = re.compile(r"^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})(?:/tree/([A-Za-z0-9._/-]{1,100}))?/?$")
+CODE_EXTENSIONS = {
+    ".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".go", ".rb", ".php", ".cs", ".c", ".cpp", ".kt",
+    ".swift", ".rs", ".sql", ".sh", ".html", ".css", ".ipynb", ".dart", ".scala",
+}
+SKIP_DIRS = ("node_modules/", "vendor/", "dist/", "build/", ".venv/", "venv/", "__pycache__/", ".git/",
+             "migrations/", "test/", "tests/", "__tests__/", "coverage/", ".next/")
+MAX_FILE_BYTES = 60_000
+MAX_CANDIDATE_FILES = 40
+SNIPPET_LINES = 12
+TIMEOUT = httpx.Timeout(10.0, connect=5.0)
+
+
+class RepoError(Exception):
+    """The repository cannot be used for a viva (message is safe to show the student)."""
+
+
+@dataclass
+class RepoRef:
+    owner: str
+    name: str
+    branch: str | None
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.owner}/{self.name}"
+
+
+@dataclass
+class Snippet:
+    path: str
+    start_line: int
+    code: str
+
+
+def parse_github_url(url: str) -> RepoRef | None:
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ("github.com", "www.github.com"):
+        return None
+    m = GITHUB_LINK.match(parts.path)
+    if not m:
+        return None
+    owner, name, branch = m.groups()
+    name = name.removesuffix(".git")
+    return RepoRef(owner, name, branch)
+
+
+def _client() -> httpx.Client:
+    return httpx.Client(timeout=TIMEOUT, headers={"Accept": "application/vnd.github+json",
+                                                  "User-Agent": "InternForge-viva"}, follow_redirects=False)
+
+
+def _get_json(client: httpx.Client, url: str) -> dict:
+    try:
+        r = client.get(url)
+    except httpx.HTTPError as exc:
+        raise RepoError("GitHub could not be reached. Try again in a few minutes.") from exc
+    if r.status_code == 404:
+        raise RepoError("We could not find this repository. Is it public?")
+    if r.status_code in (403, 429):
+        raise RepoError("GitHub is busy right now. Try again in a few minutes.")
+    if r.status_code != 200:
+        raise RepoError("GitHub returned an error. Try again later.")
+    try:
+        return r.json()
+    except ValueError as exc:
+        raise RepoError("GitHub returned an unexpected reply.") from exc
+
+
+def _is_code(path: str, size: int) -> bool:
+    lower = path.lower()
+    if any(lower.startswith(d) or f"/{d}" in lower for d in SKIP_DIRS):
+        return False
+    if lower.endswith((".min.js", ".lock", "-lock.json")) or size > MAX_FILE_BYTES or size < 80:
+        return False
+    return any(lower.endswith(ext) for ext in CODE_EXTENSIONS)
+
+
+def pick_snippets(files: dict[str, str], count: int = 3, rng: random.Random | None = None) -> list[Snippet]:
+    """Choose `count` meaningful blocks of code, from different files where possible."""
+    rng = rng or random.Random()
+    snippets: list[Snippet] = []
+    paths = list(files)
+    rng.shuffle(paths)
+    for path in paths:
+        lines = files[path].splitlines()
+        starts = [i for i, line in enumerate(lines)
+                  if re.match(r"\s*(def |class |function |async |export |const \w+ = \(|public |private |@app\.|router\.)", line)]
+        if not starts:
+            starts = [i for i, line in enumerate(lines) if line.strip() and not line.strip().startswith(("#", "//", "import ", "from "))]
+        if not starts:
+            continue
+        start = rng.choice(starts)
+        block = lines[start:start + SNIPPET_LINES]
+        if sum(1 for line in block if line.strip()) < 3:
+            continue
+        snippets.append(Snippet(path=path, start_line=start + 1, code="\n".join(block).rstrip()))
+        if len(snippets) == count:
+            break
+    return snippets
+
+
+def fetch_repo_code(ref: RepoRef, client: httpx.Client | None = None) -> tuple[str, dict[str, str]]:
+    """Return (commit SHA, {path: text}) for up to MAX_CANDIDATE_FILES code files."""
+    client = client or _client()
+    api = f"https://api.github.com/repos/{quote(ref.owner)}/{quote(ref.name)}"
+    branch = ref.branch or _get_json(client, api).get("default_branch") or "main"
+    commit = _get_json(client, f"{api}/commits/{quote(branch, safe='')}")
+    sha = commit.get("sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise RepoError("Could not read the latest commit.")
+    tree = _get_json(client, f"{api}/git/trees/{sha}?recursive=1").get("tree", [])
+    candidates = [t for t in tree if t.get("type") == "blob" and _is_code(t.get("path", ""), int(t.get("size", 0)))]
+    if not candidates:
+        raise RepoError("We could not find code files in this repository.")
+    random.shuffle(candidates)
+    files: dict[str, str] = {}
+    for item in candidates[:MAX_CANDIDATE_FILES]:
+        raw = f"https://raw.githubusercontent.com/{quote(ref.owner)}/{quote(ref.name)}/{sha}/{quote(item['path'])}"
+        try:
+            r = client.get(raw)
+        except httpx.HTTPError:
+            continue
+        if r.status_code == 200 and len(r.content) <= MAX_FILE_BYTES:
+            files[item["path"]] = r.content.decode("utf-8", errors="replace")
+        if len(files) >= 12:
+            break
+    if not files:
+        raise RepoError("We could not read the code files in this repository.")
+    return sha, files
