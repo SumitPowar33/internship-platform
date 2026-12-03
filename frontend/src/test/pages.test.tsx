@@ -167,3 +167,25 @@ describe('Layout', () => {
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument()
   })
 })
+
+describe('AI mentor chat regression', () => {
+  it('does not crash when scrollIntoView returns a Promise (newer Chrome)', async () => {
+    setToken('t')
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as typeof original
+    try {
+      mockFetch({
+        'GET /auth/me': student,
+        'GET /enrollments/me': [{ id: 3, status: 'active', track_slug: 'python', track_title: 'Python Development', months: 3,
+          price_inr: 499, total_weeks: 12, start_date: '2026-12-01', current_week: 1, mentor_name: null }],
+        'POST /ai/chat': { answer: 'Use next(reader).', sources: [], remaining_today: 29 },
+      })
+      renderAt('/mentor', '/mentor', <MentorChat />)
+      await userEvent.type(await screen.findByLabelText('Ask the AI mentor'), 'Hi there')
+      await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+      expect(await screen.findByText('Use next(reader).')).toBeInTheDocument()
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+})
