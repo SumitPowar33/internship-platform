@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import User
-from app.ratelimit import login_limiter
+from app.ratelimit import login_limiter, signup_limiter
 from app.schemas.auth import LoginIn, RegisterIn, TokenOut, UserOut
 from app.security import DUMMY_HASH, create_access_token, hash_password, verify_password
 
@@ -14,7 +14,10 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(data: RegisterIn, db: Session = Depends(get_db)) -> User:
+def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)) -> User:
+    ip = request.client.host if request.client else "unknown"
+    if signup_limiter.is_blocked(ip, "*"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many sign-ups from this network. Try again later.")
     if db.scalar(select(User.id).where(User.email == data.email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "This email is already registered")
     user = User(
@@ -33,6 +36,7 @@ def register(data: RegisterIn, db: Session = Depends(get_db)) -> User:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "This email is already registered") from None
     db.refresh(user)
+    signup_limiter.record_failure(ip, "*")  # counts successful sign-ups per IP
     return user
 
 

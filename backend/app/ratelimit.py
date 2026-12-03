@@ -45,3 +45,5 @@ class LoginLimiter:
 
 
 login_limiter = LoginLimiter()
+# Sign-ups: at most 10 new accounts per IP address per hour (stops scripted fake accounts).
+signup_limiter = LoginLimiter(max_failures=10, window=60 * 60)

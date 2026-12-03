@@ -5,6 +5,9 @@
 
 	# The API (FastAPI) sets its own security headers.
 	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy api:8000 {
 			flush_interval -1  # stream Server-Sent Events (live leaderboard, notifications) without buffering
 		}
