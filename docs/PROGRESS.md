@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 90%
+**Estimated MVP completion:** 95%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -36,12 +36,12 @@
 - [x] 21. Community and live: doubt forum per track (upvotes, accepted answer by asker or mentor, staff hide, 20 posts/day, students shown as first name + initial) (F31); live class schedule with Meet/Zoom/Jitsi/Teams/Webex links only, join button 10 min before start, students notified (F29); installable app (manifest, icons, service worker) with free Web Push sent after commit, only to real browser push services (F27). Migration 0008. Push is off until `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` are set.
 - [x] 25. Virtual company sprints (F65): squads of 2–4 students in one GitHub repo; the AI product manager drafts tickets from a week's task and the mentor picks which go on the board; take ticket → pull request in the squad repo → rotating peer reviewer approves or asks for changes; tickets done and reviews done per member. Migration 0009.
 - [x] 26. Grading fairness (F70): ~5% of reviews get a blind second score from the least-loaded other mentor (never changes the student's result); admin page with reviews, average score, changes rate, median hours to review, and leniency label after 3 checks. Migration 0010.
+- [x] 27. Ask my portfolio (F68): opt-in (needs public portfolio); visitors ask, the AI answers only from mentor-reviewed weeks and certificates with [P1] citations to projects and commits; personal questions refused; invalid citations dropped; 10 questions/hour per visitor, 200/day per portfolio. Migration 0011.
+- [x] 28. Your own project in 3D (F67): rule-based architecture layers (UI, API, logic, data, notebooks, tests, build/deploy) from the repo's file list (no file contents, no AI), cached 10 min per submission, 3D stack with turn and flat view; students, their mentor and admins. Migration 0012.
+- [x] 29. Adaptive tasks (F72): keyword skill tags per task; skill scores from mentor scores, change requests and viva AI hints; suggestion for the next unsubmitted week; AI drafts a tailored version that the mentor edits and saves (or undoes); student sees "Tailored for you" and skill bars. Submissions stay on the original task. Migration 0013.
 
 ## Next (build in this order; each item with its tests)
 
-27. Ask my portfolio (F68): opt-in per student; recruiter chat answers only from that student's verified evidence (RAG over certificate evidence + mentor feedback), always citing commits; rate-limited, no personal data.
-28. Your own project in 3D (F67): build a simple architecture model (pages → API → database) from the repo files fetched for the viva and show it in the Concept Lab viewer.
-29. Skill-graph adaptive tasks (F72): per-skill scores from test, reviews and viva; suggest an alternative next task from a pool; mentor approves before it replaces the default.
 
 ### After launch (needs Sumit: company registration, paid services or legal text)
 - Review-time guarantee (F69): automatic partial refund via Razorpay if no review in 72 h, public stats page.
@@ -89,3 +89,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 (night) — Built 18 gamification, 19 public portfolio, 20 mentor progress + ratings + dark mode. Migrations 0006, 0007. All tests green.
 - 2026-12-03 (night) — Built 21 forum + live classes + push. Migration 0008.
 - 2026-12-03 (night) — Built 25 virtual company sprints and 26 grading fairness. Migrations 0009, 0010.
+- 2026-12-04 (night) — Built 27 ask my portfolio, 28 own project in 3D, 29 adaptive tasks. Migrations 0011–0013. Every planned build item is done; only after-launch items remain.
