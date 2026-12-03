@@ -17,14 +17,28 @@
 5. Enrolments (pending_payment → active via admin; `PaymentProvider` interface with `manual` provider), weekly task unlocking, submissions (https links only), resubmission flow.
 6. Mentor: review queue (assigned students only), review (score 0–10, feedback, approve / changes requested), audit log.
 7. AI layer: provider interface (mock, ollama, anthropic, openai via httpx), embeddings (mock deterministic, ollama, openai), knowledge docs → chunks → pgvector, RAG mentor chat with sources, daily limit, prompt-injection guard, mentor "Draft feedback with AI", admin "Generate question drafts".
-8. Certificates: eligibility, unique code, PDF with QR (reportlab + qrcode), public verify endpoint, revoke.
-9. Quizzes: free entry, one attempt, leaderboard (score desc, time asc), prize text.
-10. Admin API: CRUD for tracks/programs/tasks/questions/quizzes, activate enrolment, assign mentor, stats, users.
-11. Frontend (React + Vite + TS): design tokens, layout, landing, tracks, register/login, skill test, student dashboard, task + submit, AI mentor chat, certificates, public verify page, quizzes + leaderboard, mentor queue + review, admin pages. Mobile-first (360 px). Frontend tests.
-12. DevOps: Dockerfiles, `docker-compose.yml` (pgvector/pgvector:pg16, api, web), GitHub Actions CI (lint + tests), `.env.example`, README run instructions.
-13. Security pass: dependency audit (pip-audit, npm audit), access-control test matrix, rate limits, CSP.
-14. Docs: `docs/03-ui-design.md` (design system + screens), `docs/04-ai-design.md` (RAG), `docs/05-marketing-plan.md` (sales & marketing).
-15. At 70–80%: prepare staging deployment files (Caddy, compose.prod) — ask Sumit before deploying anything.
+8. Certificates: eligibility, unique code, PDF with QR (reportlab + qrcode), public verify endpoint, revoke, "Share to LinkedIn" link (F38).
+9. Quizzes: free entry, one attempt, leaderboard (score desc, time asc), prize text; live leaderboard pushed to open pages in real time over Server-Sent Events (F14).
+10. Admin API: CRUD for tracks/programs/tasks/questions/quizzes/resources, activate enrolment, assign mentor, stats (enrolments, revenue, pending reviews), users.
+11. Resources library (F15): `resources` table (track, week, kind = video | cheat_sheet | pdf | practice | link, title, url https only, minutes/pages, added_by), student "done" marks, list per track + week with filters and search; admin/mentor add links. Resource text and titles also feed the RAG knowledge base. No file uploads.
+12. In-app notifications in real time (F26): `notifications` table + Server-Sent Events stream per user (feedback received, changes requested, task unlocked, certificate ready, quiz starting); unread count; mark read. Access test: a user never receives another user's events.
+13. Frontend (React + Vite + TS), following the screen designs listed below: design tokens, layout, landing, tracks, register/login, skill test, student dashboard, task + submit, resources library, AI mentor chat, notifications bell, certificates, public verify page, quizzes + live leaderboard, mentor queue + review, admin pages. Mobile-first (360 px), keyboard + screen-reader friendly (F54, F55). Frontend tests.
+14. DevOps: Dockerfiles, `docker-compose.yml` (pgvector/pgvector:pg16, api, web), GitHub Actions CI (lint + tests), `.env.example`, README run instructions.
+15. Security pass: dependency audit (pip-audit, npm audit), access-control test matrix, rate limits, CSP.
+16. Docs: `docs/03-ui-design.md` (design system + screens), `docs/04-ai-design.md` (RAG), `docs/05-marketing-plan.md` (sales & marketing).
+17. Concept Lab (F18, F19, F21): `concepts` table (track, title, steps JSON with title/text/hotspot, glTF model URL, ar/vr flags); concept list + 3D viewer using Google `<model-viewer>` (free, open source) with step-by-step hotspots; "View in AR" through model-viewer's AR (Android Scene Viewer / WebXR, iOS Quick Look with a .usdz); first concepts: "How login with JWT works" and "How RAG answers your question". Models are simple, self-made glTF files in `frontend/public/models/` (no paid 3D assets). VR headset mode is later (F20).
+18. Gamification (F23, F24): XP for approved tasks, quizzes and resources done; daily streak; skill badges; shown on dashboard. No money or prizes tied to streaks.
+19. Public project portfolio page (F36): `/p/<handle>` lists the student's approved projects with mentor scores and certificate links; off by default, student turns it on; no email, DOB or guardian data shown.
+20. Mentor view of each student's progress (F42), students rate each task and resource 1–5 (F62), dark mode (F53).
+21. Community and live: doubt forum with upvotes, mentors can mark an answer (F31); live class schedule with join links (F29, links only, no video hosting); installable web app with push notifications (F27, Web Push with VAPID keys, free).
+22. When the MVP is 70–80% done (check after every item): prepare staging deployment files (Caddy, compose.prod) — ask Sumit before deploying anything.
+
+### After launch (needs Sumit: company registration, paid services or legal text)
+Razorpay payments (F47), GST invoices (F49), download my data + delete account (F60, can be built earlier if time allows), coupons/referrals (F48), refund flow (F50), Google/OTP login (F3), Hindi + Marathi (F52), plagiarism check (F56), and the "Later" items in the feature checklist.
+
+### Feature checklist and screen designs
+- Feature numbers (F1–F62) come from Sumit's feature checklist (3 Dec 2026). He chose 41 of 62: every Must plus the Should items planned for MVP or Staging.
+- Screen designs (3 Dec 2026, phone, 390 px): Home, Free skill test, Student dashboard, AI mentor, Certificate, Concept Lab, 3D concept viewer, AR in your room, RAG explained in 3D, Resources library. Look: charcoal `#1F2937` with orange accent `#F97316` (text links `#C2410C`), background `#F7F6F3`, Space Grotesk headings, Inter body text, 12–16 px rounded corners, 44 px minimum touch targets, bottom tab bar on phones.
 
 ## Blocked
 - Nothing yet.
@@ -45,3 +59,4 @@
 - 2026-11-20 — Project started: requirements, system design, rules, backend skeleton. Tests: PASS.
 - 2026-12-03 — Repo created on GitHub; starting files pushed to `dev`. Tests: PASS.
 - 2026-12-03 — Brand name set to InternForge. Tests: PASS.
+- 2026-12-03 — Feature plan: 41 features chosen; added resources library, real-time notifications, live leaderboard, Concept Lab (3D/AR), gamification, portfolio, community items to Next. Tests: PASS.

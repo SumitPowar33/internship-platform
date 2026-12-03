@@ -80,6 +80,28 @@ Each track has two programs: **3 months (12 weekly tasks)** and **6 months (24 w
 - **US-16 Quizzes** — create quiz, questions, start/end time, prize text.
 - **US-17 Operations** — mark enrolment paid, assign mentor, issue/revoke certificate, view stats.
 
+### Added 3 Dec 2026 (feature checklist)
+- **US-18 Resources library** — AC: per track and week, list videos, cheat sheets, PDFs, practice
+  and links (https only, no uploads); filter by kind; search by title; student marks done;
+  mentor/admin add, edit, remove; only enrolled students see paid-track resources.
+- **US-19 Real-time notifications** — AC: bell with unread count updates without reload (SSE);
+  events: feedback received, changes requested, task unlocked, certificate ready, quiz starting;
+  a user only ever receives their own events (tested).
+- **US-20 Live quiz leaderboard** — AC: open leaderboards update within 5 s of a submission;
+  shows rank, display name and score only (no email); entry stays free.
+- **US-21 Concept Lab (3D/AR)** — AC: list of concepts per track; 3D viewer with rotate/zoom and
+  numbered steps (Back/Next); "View in AR" works on supported phones and is hidden where not
+  supported; text alternative of every step for screen readers; first concepts: JWT login, RAG.
+- **US-22 Gamification** — AC: XP for approved tasks, finished quizzes and resources; daily
+  streak; badges; no paid entry, no cash value.
+- **US-23 Portfolio page** — AC: off by default; when on, public page lists approved projects,
+  mentor scores and certificate links; never shows email, DOB or guardian details.
+- **US-24 Community and live** — AC: doubt forum per track with upvotes and mentor-marked
+  answers, report button, mentor/admin can hide posts; live class schedule with join links;
+  installable web app with opt-in push notifications.
+- **US-25 Ratings, mentor progress view, dark mode** — AC: students rate tasks/resources 1–5;
+  mentors see each assigned student's weekly progress; dark mode passes WCAG AA contrast.
+
 ## 7. Non-functional requirements
 - Mobile-first UI; pages usable on 360 px wide screens.
 - p95 API latency < 300 ms (non-AI endpoints) on a small VPS.
