@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { api, ApiError } from '../api'
 import { useApi } from '../useApi'
 import { AdminNav } from './AdminPages'
 
@@ -94,6 +96,73 @@ export function AdminRatings() {
           </div>
           <span className="small muted">{r.kind === 'task' ? 'Task' : 'Resource'} · {r.track}{r.week_no ? ` · week ${r.week_no}` : ''} · {r.count} rating{r.count > 1 ? 's' : ''}{r.low_count ? ` · ${r.low_count} low` : ''}</span>
           {r.comments.map((c, i) => <q key={i} className="small">{c}</q>)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+type SecondReview = { id: number; track_title: string; week_no: number; task_title: string; brief: string; url: string; notes: string }
+
+/** Blind second reviews: shown above the review queue when a mentor has any. */
+export function SecondReviews() {
+  const { data, reload } = useApi<SecondReview[]>('/mentor/second-reviews')
+  const [scores, setScores] = useState<Record<number, string>>({})
+  const [msg, setMsg] = useState('')
+  if (!data || data.length === 0) return null
+  const send = async (id: number) => {
+    setMsg('')
+    try {
+      await api(`/mentor/second-reviews/${id}`, { body: { score: Number(scores[id]), note: '' } })
+      reload()
+    } catch (err) {
+      setMsg((err as ApiError).message)
+    }
+  }
+  return (
+    <section className="card stack" style={{ gap: 8 }} aria-label="Blind second reviews">
+      <strong>Blind second reviews ({data.length})</strong>
+      <p className="small muted" style={{ margin: 0 }}>A few reviews are checked by a second mentor to keep grading fair. You don't see the first score or the student, and your score doesn't change their result.</p>
+      {data.map((r) => (
+        <div key={r.id} className="stack" style={{ gap: 4, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          <span className="small">{r.track_title} · Week {r.week_no}: {r.task_title}</span>
+          <a className="small" href={r.url} target="_blank" rel="noopener noreferrer nofollow">{r.url}</a>
+          <div className="row">
+            <label htmlFor={`sr-${r.id}`} className="small">Your score (0–10)</label>
+            <input id={`sr-${r.id}`} type="number" min={0} max={10} value={scores[r.id] ?? ''} style={{ width: 80 }}
+              onChange={(e) => setScores((s) => ({ ...s, [r.id]: e.target.value }))} />
+            <button className="btn" disabled={scores[r.id] === undefined || scores[r.id] === ''} onClick={() => send(r.id)}>Save</button>
+          </div>
+        </div>
+      ))}
+      {msg && <p className="alert" role="alert">{msg}</p>}
+    </section>
+  )
+}
+
+type MentorStat = {
+  mentor_id: number; name: string; reviews: number; average_score: number | null; changes_rate: number | null
+  median_hours: number | null; checks_done: number; average_gap: number | null; label: string
+}
+
+export function AdminMentorStats() {
+  const { data, error } = useApi<MentorStat[]>('/admin/mentor-stats')
+  return (
+    <div className="stack">
+      <AdminNav />
+      <h1>Mentor fairness</h1>
+      <p className="muted small" style={{ margin: 0 }}>About 5% of reviews get a blind second score from another mentor. “Gap” is the mentor's score minus the second score: above +1.5 is lenient, below −1.5 is harsh (after 3 checks).</p>
+      {error && <p className="alert">{error.message}</p>}
+      {data?.map((m) => (
+        <div key={m.mentor_id} className="card stack" style={{ gap: 4 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <strong>{m.name}</strong>
+            <span className={m.label === 'consistent' ? 'chip ok' : m.label === 'not enough data' ? 'chip gray' : 'chip warn'}>{m.label}</span>
+          </div>
+          <span className="small muted">{m.reviews} reviews{m.average_score !== null ? ` · avg ${m.average_score}/10` : ''}
+            {m.changes_rate !== null ? ` · ${Math.round(m.changes_rate * 100)}% changes asked` : ''}
+            {m.median_hours !== null ? ` · median ${m.median_hours} h to review` : ''}</span>
+          <span className="small">{m.checks_done} second reviews{m.average_gap !== null ? ` · gap ${m.average_gap > 0 ? '+' : ''}${m.average_gap}` : ''}</span>
         </div>
       ))}
     </div>

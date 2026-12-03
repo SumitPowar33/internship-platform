@@ -3,6 +3,7 @@ import { api, ApiError, inr, type Enrollment } from '../api'
 import { useApi } from '../useApi'
 import { AdminNav } from './AdminPages'
 import { AI_USE, VivaReview } from './Viva'
+import { SecondReviews } from './MentorStudents'
 
 type QueueItem = {
   submission_id: number; enrollment_id: number; student_name: string; track_title: string; week_no: number
@@ -87,6 +88,7 @@ export function MentorQueue() {
   return (
     <div className="stack">
       <h1>Review queue</h1>
+      <SecondReviews />
       {loading && <p className="muted">Loading…</p>}
       {error && <p className="alert">{error.message}</p>}
       {data?.length === 0 && <p className="alert ok">All caught up. No submissions waiting.</p>}

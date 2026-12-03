@@ -14,6 +14,7 @@ from app.models import Enrollment, Program, Submission, Task, Track, User, Viva
 from app.routers.learning import enrollment_out
 from app.schemas.learning import EnrollmentOut, SubmissionOut
 from app.services.audit import audit
+from app.services.fairness import maybe_sample
 from app.services.notify import notify
 
 router = APIRouter(prefix="/api", tags=["mentor"])
@@ -127,6 +128,7 @@ def review(
     sub.reviewed_at = datetime.now(timezone.utc)
     audit(db, reviewer, f"submission.{data.decision}", "submission", sub.id)
     db.flush()
+    maybe_sample(db, sub, reviewer)  # ~5% get a silent, blind second review
     task = db.get(Task, sub.task_id)
     if data.decision == "approved":
         notify(db, e.user_id, "feedback_received", f"Week {task.week_no} approved: {data.score}/10",

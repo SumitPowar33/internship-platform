@@ -528,3 +528,26 @@ class SprintTicket(TimestampMixin, Base):
     pr_url: Mapped[str | None] = mapped_column(String(300))
     review_note: Mapped[str] = mapped_column(Text, default="", server_default="")
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FairnessCheck(TimestampMixin, Base):
+    """A silent, blind second review of a sample of mentor reviews (grading fairness).
+
+    The second score never changes the student's result; it only measures how consistent mentors are.
+    """
+
+    __tablename__ = "fairness_checks"
+    __table_args__ = (
+        CheckConstraint("first_score BETWEEN 0 AND 10", name="ck_fairness_first"),
+        CheckConstraint("second_score IS NULL OR second_score BETWEEN 0 AND 10", name="ck_fairness_second"),
+        CheckConstraint("first_mentor_id <> second_mentor_id", name="ck_fairness_two_people"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"), unique=True)
+    first_mentor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    first_score: Mapped[int] = mapped_column(Integer)
+    second_mentor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    second_score: Mapped[int | None] = mapped_column(Integer)
+    second_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
