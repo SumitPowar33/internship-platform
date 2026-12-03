@@ -552,3 +552,15 @@ class FairnessCheck(TimestampMixin, Base):
     second_score: Mapped[int | None] = mapped_column(Integer)
     second_note: Mapped[str] = mapped_column(Text, default="", server_default="")
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProjectMap(TimestampMixin, Base):
+    """The architecture model of a submitted repository (layers and links), built from its file list."""
+
+    __tablename__ = "project_maps"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"), unique=True)
+    repo: Mapped[str] = mapped_column(String(200))
+    commit_sha: Mapped[str] = mapped_column(String(40))
+    model: Mapped[dict] = mapped_column(JSONB)

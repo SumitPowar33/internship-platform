@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.routers import (
     achievements, admin, ai, auth, certificates, concepts, fairness, forum, learning, live_classes, mentor, mentor_progress,
-    notifications, portfolio, push, quizzes, ratings, resources, squads, tracks, viva,
+    notifications, portfolio, project_map, push, quizzes, ratings, resources, squads, tracks, viva,
 )
 
 settings = get_settings()
@@ -59,6 +59,7 @@ app.include_router(live_classes.router)
 app.include_router(push.router)
 app.include_router(squads.router)
 app.include_router(fairness.router)
+app.include_router(project_map.router)
 
 
 @app.get("/api/health")

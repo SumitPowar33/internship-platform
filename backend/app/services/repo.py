@@ -157,16 +157,27 @@ def pick_snippets(files: dict[str, str], count: int = 3, rng: random.Random | No
     return snippets
 
 
-def fetch_repo_code(ref: RepoRef, client: httpx.Client | None = None) -> tuple[str, dict[str, str]]:
-    """Return (commit SHA, {path: text}) for up to MAX_CANDIDATE_FILES code files."""
-    client = client or _client()
+def _tree(client: httpx.Client, ref: RepoRef) -> tuple[str, list[dict]]:
     api = f"https://api.github.com/repos/{quote(ref.owner)}/{quote(ref.name)}"
     branch = ref.branch or _get_json(client, api).get("default_branch") or "main"
     commit = _get_json(client, f"{api}/commits/{quote(branch, safe='')}")
     sha = commit.get("sha", "")
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise RepoError("Could not read the latest commit.")
-    tree = _get_json(client, f"{api}/git/trees/{sha}?recursive=1").get("tree", [])
+    return sha, _get_json(client, f"{api}/git/trees/{sha}?recursive=1").get("tree", [])
+
+
+def fetch_repo_tree(ref: RepoRef, client: httpx.Client | None = None) -> tuple[str, list[str]]:
+    """Return (commit SHA, file paths) without downloading any file."""
+    sha, tree = _tree(client or _client(), ref)
+    paths = [t["path"] for t in tree if t.get("type") == "blob" and isinstance(t.get("path"), str)]
+    return sha, [p for p in paths if not any(p.lower().startswith(d) or f"/{d}" in p.lower() for d in SKIP_DIRS)][:5000]
+
+
+def fetch_repo_code(ref: RepoRef, client: httpx.Client | None = None) -> tuple[str, dict[str, str]]:
+    """Return (commit SHA, {path: text}) for up to MAX_CANDIDATE_FILES code files."""
+    client = client or _client()
+    sha, tree = _tree(client, ref)
     candidates = [t for t in tree if t.get("type") == "blob" and _is_code(t.get("path", ""), int(t.get("size", 0)))]
     if not candidates:
         raise RepoError("We could not find code files in this repository.")

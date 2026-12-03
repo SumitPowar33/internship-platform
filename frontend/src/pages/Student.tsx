@@ -147,6 +147,9 @@ export function Learn() {
             {s?.status === 'pending' && (
               <Link className="btn" to={`/viva/${s.id}`}>Explain your work (15 min)</Link>
             )}
+            {s && s.url.startsWith('https://github.com/') && (
+              <Link className="btn" to={`/project-map/${s.id}`}>See your project in 3D</Link>
+            )}
             {canSubmit && <SubmitForm task={t} onDone={reload} />}
             {t.unlocked && (
               <Stars kind="task" id={t.id} value={rated[t.id]} label="How useful was this task?"
