@@ -133,6 +133,9 @@ export function Learn() {
             {s?.feedback && (
               <div className="alert info"><strong>Mentor feedback{s.score !== null ? ` (${s.score}/10)` : ''}:</strong> {s.feedback}</div>
             )}
+            {s?.status === 'pending' && (
+              <Link className="btn" to={`/viva/${s.id}`}>Explain your code (15 min)</Link>
+            )}
             {canSubmit && <SubmitForm task={t} onDone={reload} />}
           </section>
         )

@@ -8,6 +8,7 @@ import { Home, TrackPage, Tracks, Verify } from './pages/Public'
 import { QuizList, QuizPage } from './pages/Quizzes'
 import { SkillTest } from './pages/SkillTest'
 import { Admin, MentorQueue } from './pages/Staff'
+import { VivaPage } from './pages/Viva'
 import { Certificates, Dashboard, Learn, MentorChat, Resources } from './pages/Student'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/resources" element={<RequireAuth roles={['student']}><Resources /></RequireAuth>} />
         <Route path="/mentor" element={<RequireAuth roles={['student']}><MentorChat /></RequireAuth>} />
         <Route path="/certificates" element={<RequireAuth roles={['student']}><Certificates /></RequireAuth>} />
+        <Route path="/viva/:submissionId" element={<RequireAuth roles={['student']}><VivaPage /></RequireAuth>} />
         <Route path="/mentor/queue" element={<RequireAuth roles={['mentor', 'admin']}><MentorQueue /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
         <Route path="/admin/enrollments" element={<RequireAuth roles={['admin']}><AdminEnrollments /></RequireAuth>} />

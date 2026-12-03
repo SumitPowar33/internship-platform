@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { api, ApiError, inr, type Enrollment } from '../api'
 import { useApi } from '../useApi'
 import { AdminNav } from './AdminPages'
+import { AI_USE, VivaReview } from './Viva'
 
 type QueueItem = {
   submission_id: number; enrollment_id: number; student_name: string; track_title: string; week_no: number
   task_title: string; url: string; notes: string; attempt_no: number; submitted_at: string
+  viva_status?: string | null; viva_ai_score?: number | null; ai_use?: string | null
 }
 
 function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
@@ -13,6 +15,7 @@ function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showViva, setShowViva] = useState(false)
 
   const draft = async () => {
     setBusy(true)
@@ -47,6 +50,19 @@ function ReviewCard({ item, onDone }: { item: QueueItem; onDone: () => void }) {
       <span className="small muted">{item.track_title} · Week {item.week_no}: {item.task_title}</span>
       <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">{item.url}</a>
       {item.notes && <p className="small" style={{ margin: 0 }}><strong>Student notes:</strong> {item.notes}</p>}
+      {item.viva_status === 'answered' ? (
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="row">
+            <span className="chip gray">Viva answered</span>
+            {item.ai_use && <span className="chip gray">{AI_USE[item.ai_use]}</span>}
+            {item.viva_ai_score != null && <span className="chip gray">AI hint {item.viva_ai_score}/10</span>}
+          </div>
+          <button className="btn" onClick={() => setShowViva((v) => !v)}>{showViva ? 'Hide viva answers' : 'Show viva answers'}</button>
+          {showViva && <VivaReview submissionId={item.submission_id} />}
+        </div>
+      ) : (
+        <span className="small muted">{item.viva_status ? `Viva: ${item.viva_status}` : 'No viva yet'}</span>
+      )}
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="field">
         <label htmlFor={`score-${item.submission_id}`}>Score: {score}/10</label>
