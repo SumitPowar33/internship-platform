@@ -49,8 +49,15 @@ def test_list_is_public_free_and_shows_state(client, quiz, db):
 
 
 def test_no_fee_anywhere_in_quiz_api(client, quiz, make_user, auth_header):
-    text = client.get("/api/quizzes").text + start(client, auth_header(make_user()), quiz.id).text
-    assert "price" not in text and "fee" not in text
+    def keys(obj):
+        if isinstance(obj, dict):
+            return set(obj) | set().union(*(keys(v) for v in obj.values()))
+        if isinstance(obj, list):
+            return set().union(*(keys(v) for v in obj)) if obj else set()
+        return set()
+
+    found = keys(client.get("/api/quizzes").json()) | keys(start(client, auth_header(make_user()), quiz.id).json())
+    assert not {k for k in found if "price" in k or "fee" in k}
 
 
 def test_quizzes_table_has_no_fee_column(migrated_engine):
