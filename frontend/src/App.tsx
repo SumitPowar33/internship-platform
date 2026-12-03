@@ -12,6 +12,7 @@ import { VivaPage } from './pages/Viva'
 import { AchievementsPage } from './pages/Achievements'
 import { PortfolioSettings, PublicPortfolio } from './pages/Portfolio'
 import { AdminRatings, MentorStudentDetail, MentorStudents } from './pages/MentorStudents'
+import { Forum, ForumQuestion, LiveClasses } from './pages/Community'
 import { Certificates, Dashboard, Learn, MentorChat, Resources } from './pages/Student'
 
 export default function App() {
@@ -37,6 +38,9 @@ export default function App() {
         <Route path="/certificates" element={<RequireAuth roles={['student']}><Certificates /></RequireAuth>} />
         <Route path="/p/:handle" element={<PublicPortfolio />} />
         <Route path="/portfolio" element={<RequireAuth roles={['student']}><PortfolioSettings /></RequireAuth>} />
+        <Route path="/forum" element={<RequireAuth><Forum /></RequireAuth>} />
+        <Route path="/forum/:questionId" element={<RequireAuth><ForumQuestion /></RequireAuth>} />
+        <Route path="/live" element={<RequireAuth><LiveClasses /></RequireAuth>} />
         <Route path="/achievements" element={<RequireAuth roles={['student']}><AchievementsPage /></RequireAuth>} />
         <Route path="/viva/:submissionId" element={<RequireAuth roles={['student']}><VivaPage /></RequireAuth>} />
         <Route path="/mentor/students" element={<RequireAuth roles={['mentor', 'admin']}><MentorStudents /></RequireAuth>} />

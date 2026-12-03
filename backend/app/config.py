@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     # Certificate evidence signing: base64 of a 32-byte Ed25519 seed. Required outside dev/test.
     evidence_signing_key: str = ""
 
+    # Web Push (free): leave empty to turn phone notifications off. Generate with
+    # `python -m app.services.push` and keep the private key secret.
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:support@internforge.in"
+
     # Payments (later)
     payment_provider: str = "manual"  # manual | razorpay
 

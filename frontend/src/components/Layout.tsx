@@ -11,6 +11,7 @@ function navFor(role: string | undefined): NavItem[] {
     return [
       { to: '/admin', label: 'Admin', icon: 'grid' },
       { to: '/mentor/queue', label: 'Reviews', icon: 'queue' },
+      { to: '/forum', label: 'Forum', icon: 'forum' },
       { to: '/tracks', label: 'Tracks', icon: 'book' },
       { to: '/quizzes', label: 'Quizzes', icon: 'trophy' },
     ]
@@ -18,8 +19,9 @@ function navFor(role: string | undefined): NavItem[] {
     return [
       { to: '/mentor/queue', label: 'Reviews', icon: 'queue' },
       { to: '/mentor/students', label: 'Students', icon: 'grid' },
+      { to: '/forum', label: 'Forum', icon: 'forum' },
+      { to: '/live', label: 'Live', icon: 'video' },
       { to: '/staff/resources', label: 'Resources', icon: 'book' },
-      { to: '/quizzes', label: 'Quizzes', icon: 'trophy' },
     ]
   if (role === 'student')
     return [

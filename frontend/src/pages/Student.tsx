@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon'
 import { useApi } from '../useApi'
 import { AchievementsCard } from './Achievements'
 import { Stars, useMyRatings } from '../components/Stars'
+import { PushToggle } from '../components/PushToggle'
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Waiting for review', cls: 'chip gray' },
@@ -47,6 +48,11 @@ export function Dashboard() {
             <span className="small muted">{approved} of {active.total_weeks} tasks approved{active.mentor_name ? ` · Mentor: ${active.mentor_name}` : ''}</span>
           </section>
           <AchievementsCard />
+          <nav className="row" aria-label="Community" style={{ gap: 8 }}>
+            <Link to="/forum" className="btn" style={{ flex: 1 }}>Doubt forum</Link>
+            <Link to="/live" className="btn" style={{ flex: 1 }}>Live classes</Link>
+          </nav>
+          <PushToggle />
           {active.status === 'completed' ? (
             <Link to="/certificates" className="btn primary">Get your certificate</Link>
           ) : thisWeek && (

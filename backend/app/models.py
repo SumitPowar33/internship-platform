@@ -322,7 +322,7 @@ class ResourceProgress(Base):
 
 NOTIFICATION_KINDS = (
     "program_started", "week_unlocked", "feedback_received", "changes_requested",
-    "certificate_ready", "quiz_published",
+    "certificate_ready", "quiz_published", "forum_answer", "live_class",
 )
 
 
@@ -415,3 +415,71 @@ class Rating(TimestampMixin, Base):
     target_id: Mapped[int] = mapped_column(Integer, index=True)
     stars: Mapped[int] = mapped_column(Integer)
     comment: Mapped[str] = mapped_column(String(300), default="", server_default="")
+
+
+class ForumQuestion(TimestampMixin, Base):
+    __tablename__ = "forum_questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    week_no: Mapped[int | None] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(150))
+    body: Mapped[str] = mapped_column(Text)
+    accepted_answer_id: Mapped[int | None] = mapped_column(Integer)
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class ForumAnswer(TimestampMixin, Base):
+    __tablename__ = "forum_answers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("forum_questions.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class ForumVote(Base):
+    __tablename__ = "forum_votes"
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", "target_id", name="uq_forum_votes_user_target"),
+        CheckConstraint("kind IN ('question', 'answer')", name="ck_forum_votes_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    target_id: Mapped[int] = mapped_column(Integer, index=True)
+
+
+class LiveClass(TimestampMixin, Base):
+    """A scheduled live session. We store only a join link (Meet, Zoom, Jitsi); no video hosting."""
+
+    __tablename__ = "live_classes"
+    __table_args__ = (
+        CheckConstraint("join_url LIKE 'https://%'", name="ck_live_classes_https"),
+        CheckConstraint("minutes BETWEEN 15 AND 240", name="ck_live_classes_minutes"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(150))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    minutes: Mapped[int] = mapped_column(Integer, default=60, server_default="60")
+    join_url: Mapped[str] = mapped_column(String(500))
+    host_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    is_cancelled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class PushSubscription(TimestampMixin, Base):
+    """A browser's Web Push endpoint for one user (free, via VAPID keys)."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))

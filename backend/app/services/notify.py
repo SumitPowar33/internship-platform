@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import Enrollment, Notification, Program, Track, User
+from app.services import push
 from app.services.progress import current_week
 
 
@@ -20,7 +21,8 @@ def notify(
     )
     if dedupe_key:
         stmt = stmt.on_conflict_do_nothing(constraint="uq_notifications_dedupe")
-    db.execute(stmt)
+    created = db.execute(stmt.returning(Notification.user_id)).scalars().all()
+    push.queue(db, list(created), title, body, link)
 
 
 def notify_many(db: Session, user_ids: list[int], kind: str, title: str, body: str = "", link: str = "",
@@ -33,7 +35,8 @@ def notify_many(db: Session, user_ids: list[int], kind: str, title: str, body: s
     ])
     if dedupe_key:
         stmt = stmt.on_conflict_do_nothing(constraint="uq_notifications_dedupe")
-    db.execute(stmt)
+    created = db.execute(stmt.returning(Notification.user_id)).scalars().all()
+    push.queue(db, list(created), title, body, link)
 
 
 def ensure_week_unlock_notices(db: Session, user: User) -> None:
