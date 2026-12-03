@@ -1,7 +1,7 @@
 # PROGRESS
 
 **Working branch:** `dev`
-**Estimated MVP completion:** 30%
+**Estimated MVP completion:** 45%
 
 ## Done
 - [x] Requirements (BA): `docs/01-requirements.md`
@@ -14,12 +14,12 @@
 - [x] 4. Tracks API (`/api/tracks`, `/api/tracks/{slug}` with 24-week curriculum) + skill test (10 random approved questions, no answers sent, 30-min limit, reuse open attempt, level placement wording).
 - [x] 5. Enrolments (`pending_payment` → admin activate, `ManualPaymentProvider`), one open enrolment per track, weekly unlocking (`unlock_all` for testing), https-only submissions, one pending at a time, resubmit after changes requested.
 - [x] 6. Mentor queue (assigned students only; admin sees all), review (0–10, feedback ≥10 chars, approved/changes_requested), audit log, enrolment auto-completes when every task is approved, admin assigns mentor.
+- [x] 7. AI layer (`app/services/ai`): providers mock (default) / ollama / anthropic / openai via httpx, embeddings mock / ollama / openai; knowledge docs → chunks → pgvector; `/api/ai/chat` (enrolled students, staff any track, sources, 30/day by India day, 2,000-char limit, graded-work refusal, `<source>` data wrapping); mentor `/ai-draft` (never saves); admin `/admin/knowledge`, `/admin/ai/generate-questions` (drafts only) and `/admin/questions/{id}/approve`.
+- [x] 8. Certificates: claim when completed, `IF-<TRACK>-XXXXXXXX` codes, PDF with QR (owner/admin; 410 if revoked), public `/api/public/verify/{code}` (no email), admin revoke with reason, LinkedIn add-to-profile link.
+- [x] 9. Quizzes: public list (always `entry: free`), signed start token (server timing), one attempt, rank on submit, leaderboard with short names ("Priya D."), live SSE stream `/leaderboard/stream` (poll 2 s, heartbeat, 15-min reconnect).
+- [x] 10. Admin API: stats (revenue = price of active + completed), users (create mentor/admin, deactivate, no self-lockout), enrolments list/cancel, tracks (new ones hidden), programs, tasks (no delete once submitted), questions (text immutable; retire to draft), quizzes (no fee field, tz-aware times). Test checks every `/api/admin` route is admin-only.
 
 ## Next (build in this order; each item with its tests)
-7. AI layer: provider interface (mock, ollama, anthropic, openai via httpx), embeddings (mock deterministic, ollama, openai), knowledge docs → chunks → pgvector, RAG mentor chat with sources, daily limit, prompt-injection guard, mentor "Draft feedback with AI", admin "Generate question drafts".
-8. Certificates: eligibility, unique code, PDF with QR (reportlab + qrcode), public verify endpoint, revoke, "Share to LinkedIn" link (F38).
-9. Quizzes: free entry, one attempt, leaderboard (score desc, time asc), prize text; live leaderboard pushed to open pages in real time over Server-Sent Events (F14).
-10. Admin API: CRUD for tracks/programs/tasks/questions/quizzes/resources, activate enrolment, assign mentor, stats (enrolments, revenue, pending reviews), users.
 11. Resources library (F15): `resources` table (track, week, kind = video | cheat_sheet | pdf | practice | link, title, url https only, minutes/pages, added_by), student "done" marks, list per track + week with filters and search; admin/mentor add links. Resource text and titles also feed the RAG knowledge base. No file uploads.
 12. In-app notifications in real time (F26): `notifications` table + Server-Sent Events stream per user (feedback received, changes requested, task unlocked, certificate ready, quiz starting); unread count; mark read. Access test: a user never receives another user's events.
 13. Frontend (React + Vite + TS), following the screen designs listed below: design tokens, layout, landing, tracks, register/login, skill test, student dashboard, task + submit, resources library, AI mentor chat, notifications bell, certificates, public verify page, quizzes + live leaderboard, mentor queue + review, admin pages. Mobile-first (360 px), keyboard + screen-reader friendly (F54, F55). Frontend tests.
@@ -66,3 +66,4 @@ Razorpay payments (F47), GST invoices (F49), download my data + delete account (
 - 2026-12-03 — Brand name set to InternForge. Tests: PASS.
 - 2026-12-03 — Feature plan: 41 features chosen; added resources library, real-time notifications, live leaderboard, Concept Lab (3D/AR), gamification, portfolio, community items to Next. Tests: PASS.
 - 2026-12-03 — Built items 1–6 (models + migration, auth, seed, tracks + skill test, enrolment + tasks + submissions, mentor review). Tests: 150 passed, coverage 99%. Next: item 7 (AI layer).
+- 2026-12-03 — Built items 7–10 (AI layer, certificates, quizzes + live leaderboard, admin API). Tests: 292 passed, coverage 99%. Next: item 11 (resources library).
