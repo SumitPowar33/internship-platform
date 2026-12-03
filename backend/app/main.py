@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth
+from app.routers import auth, tracks
 
 settings = get_settings()
 
@@ -36,6 +36,7 @@ async def security_headers(request, call_next):
 
 
 app.include_router(auth.router)
+app.include_router(tracks.router)
 
 
 @app.get("/api/health")
